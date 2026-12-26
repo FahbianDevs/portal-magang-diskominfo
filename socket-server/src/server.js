@@ -19,6 +19,13 @@ const io = new Server(server, {
   },
 });
 
+if (
+  process.env.NODE_ENV === 'production' &&
+  !process.env.SOCKET_INTERNAL_SECRET
+) {
+  throw new Error('SOCKET_INTERNAL_SECRET must be configured in production');
+}
+
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -33,6 +40,23 @@ app.get('/health', (req, res) => {
 });
 
 const onlineUsers = new Set();
+const emitRequestsByIp = new Map();
+
+const isEmitRateLimited = (ip) => {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const limit = 60;
+  const entries = (emitRequestsByIp.get(ip) || []).filter((time) => now - time < windowMs);
+
+  if (entries.length >= limit) {
+    emitRequestsByIp.set(ip, entries);
+    return true;
+  }
+
+  entries.push(now);
+  emitRequestsByIp.set(ip, entries);
+  return false;
+};
 
 const broadcastOnlineStats = () => {
   const statsData = {
@@ -45,6 +69,27 @@ const broadcastOnlineStats = () => {
 
 // REST endpoint for Laravel to push events
 app.post('/emit', (req, res) => {
+  const expectedSecret = process.env.SOCKET_INTERNAL_SECRET;
+  const providedSecret = req.header('x-internal-secret');
+
+  if (!expectedSecret) {
+    return res.status(503).json({
+      error: 'Socket internal secret is not configured',
+    });
+  }
+
+  if (!providedSecret || providedSecret !== expectedSecret) {
+    return res.status(401).json({
+      error: 'Unauthorized internal emit request',
+    });
+  }
+
+  if (isEmitRateLimited(req.ip)) {
+    return res.status(429).json({
+      error: 'Too many internal emit requests',
+    });
+  }
+
   const { event, room, data } = req.body;
 
   if (!event) {

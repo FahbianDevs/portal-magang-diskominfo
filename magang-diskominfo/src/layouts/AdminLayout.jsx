@@ -1,17 +1,34 @@
-import { useState } from 'react'
-import { Link, Outlet, useNavigate, Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../hooks'
-import { useToast } from '../components/Toast'
-import { LayoutDashboard, Users, FolderKanban, LogOut, Menu, X, ShieldAlert, FileText, Globe } from 'lucide-react'
-import api from '../services/api'
-import NotificationDropdown from '../components/NotificationDropdown'
+import { useState } from "react";
+import {
+  Link,
+  Outlet,
+  useNavigate,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+import { useAuth } from "../hooks";
+import { useToast } from "../components/Toast";
+import {
+  LayoutDashboard,
+  Users,
+  FolderKanban,
+  LogOut,
+  Menu,
+  X,
+  FileText,
+  Globe,
+  Activity,
+  Award,
+} from "lucide-react";
+import api from "../services/api";
+import NotificationDropdown from "../components/NotificationDropdown";
 
 export default function AdminLayout() {
-  const { user, isAuthenticated, loading, logout } = useAuth()
-  const { toast } = useToast()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const { user, isAuthenticated, loading, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (loading) {
     return (
@@ -21,30 +38,32 @@ export default function AdminLayout() {
           Memuat Portal Admin...
         </p>
       </div>
-    )
+    );
   }
 
-  if (!isAuthenticated || user?.role !== 'admin') {
-    return <Navigate to="/masuk" replace />
+  if (!isAuthenticated || user?.role !== "admin") {
+    return <Navigate to="/masuk" replace />;
   }
 
   const handleLogout = async () => {
     try {
-      await api.post('/auth/logout')
+      await api.post("/auth/logout");
     } catch {
       // ignore
     } finally {
-      logout()
-      toast('Berhasil keluar dari akun Admin', 'success')
-      navigate('/')
+      logout();
+      toast("Berhasil keluar dari akun Admin", "success");
+      navigate("/");
     }
-  }
+  };
 
   return (
     <div className="min-h-screen flex bg-[#f8fafc] font-sans text-slate-800 selection:bg-blue-600 selection:text-white">
       {/* ── SIDEBAR BACKDROP (MOBILE) ───────────────────────────── */}
       {sidebarOpen && (
-        <div
+        <button
+          type="button"
+          aria-label="Tutup menu navigasi"
           onClick={() => setSidebarOpen(false)}
           className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 md:hidden transition-opacity"
         />
@@ -53,7 +72,7 @@ export default function AdminLayout() {
       {/* ── SIDEBAR ────────────────────────────────────────────── */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-white text-slate-800 flex flex-col justify-between border-r border-slate-200/80 transition-transform duration-300 md:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+          sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
         <div className="flex flex-col h-full justify-between">
@@ -99,14 +118,18 @@ export default function AdminLayout() {
                 to="/admin"
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
-                  location.pathname === '/admin'
-                    ? 'bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                  location.pathname === "/admin"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                 }`}
               >
                 <LayoutDashboard
                   size={18}
-                  className={location.pathname === '/admin' ? 'text-blue-600' : 'text-slate-400'}
+                  className={
+                    location.pathname === "/admin"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
                 />
                 <span>Dashboard & PKL</span>
               </Link>
@@ -115,32 +138,118 @@ export default function AdminLayout() {
                 to="/admin/bidang"
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
-                  location.pathname === '/admin/bidang'
-                    ? 'bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                  location.pathname === "/admin/bidang"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                 }`}
               >
                 <FolderKanban
                   size={18}
-                  className={location.pathname === '/admin/bidang' ? 'text-blue-600' : 'text-slate-400'}
+                  className={
+                    location.pathname === "/admin/bidang"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
                 />
                 <span>Kelola Bidang Magang</span>
               </Link>
 
+              <Link
+                to="/admin/progress"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                  location.pathname === "/admin/progress"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
+              >
+                <FileText
+                  size={18}
+                  className={
+                    location.pathname === "/admin/progress"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
+                />
+                <span>Progress Magang</span>
+              </Link>
 
+              <Link
+                to="/admin/users"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                  location.pathname === "/admin/users"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
+              >
+                <Users
+                  size={18}
+                  className={
+                    location.pathname === "/admin/users"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
+                />
+                <span>Kelola User</span>
+              </Link>
+
+              <Link
+                to="/admin/activity-logs"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                  location.pathname === "/admin/activity-logs"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
+              >
+                <Activity
+                  size={18}
+                  className={
+                    location.pathname === "/admin/activity-logs"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
+                />
+                <span>Activity Log</span>
+              </Link>
+
+              <Link
+                to="/admin/completion-settings"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                  location.pathname === "/admin/completion-settings"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
+              >
+                <Award
+                  size={18}
+                  className={
+                    location.pathname === "/admin/completion-settings"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
+                />
+                <span>Kebijakan Penyelesaian PKL</span>
+              </Link>
 
               <Link
                 to="/admin/landing-page"
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
-                  location.pathname === '/admin/landing-page'
-                    ? 'bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                  location.pathname === "/admin/landing-page"
+                    ? "bg-blue-50/90 text-blue-700 border border-blue-200/70 shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                 }`}
               >
                 <Globe
                   size={18}
-                  className={location.pathname === '/admin/landing-page' ? 'text-blue-600' : 'text-slate-400'}
+                  className={
+                    location.pathname === "/admin/landing-page"
+                      ? "text-blue-600"
+                      : "text-slate-400"
+                  }
                 />
                 <span>Kelola Konten Beranda</span>
               </Link>
@@ -155,7 +264,7 @@ export default function AdminLayout() {
               </div>
               <div className="overflow-hidden">
                 <p className="text-xs font-bold text-slate-900 truncate">
-                  {user?.email || 'admin@diskominfo.go.id'}
+                  {user?.email || "admin@diskominfo.go.id"}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -195,15 +304,15 @@ export default function AdminLayout() {
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="text-xs font-semibold text-slate-500">
-                  {location.pathname === '/admin/bidang'
-                    ? 'Kelola Bidang Magang'
-                    : 'Verifikasi & Kuota PKL'}
+                  {location.pathname === "/admin/bidang"
+                    ? "Kelola Bidang Magang"
+                    : "Verifikasi & Kuota PKL"}
                 </span>
               </div>
               <h2 className="font-extrabold text-lg text-slate-900 tracking-tight">
-                {location.pathname === '/admin/bidang'
-                  ? 'Manajemen Bidang & Kuota Magang'
-                  : 'Portal Pengelolaan Magang & PKL'}
+                {location.pathname === "/admin/bidang"
+                  ? "Manajemen Bidang & Kuota Magang"
+                  : "Portal Pengelolaan Magang & PKL"}
               </h2>
             </div>
           </div>
@@ -225,5 +334,5 @@ export default function AdminLayout() {
         </main>
       </div>
     </div>
-  )
+  );
 }

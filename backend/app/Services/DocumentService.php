@@ -21,7 +21,7 @@ class DocumentService
     public function upload(int $pendaftaranId, string $type, UploadedFile $file): ApplicationDocument
     {
         // Generate secure file path
-        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $filename = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = "documents/{$pendaftaranId}/{$filename}";
 
         // Store file in private storage
@@ -41,7 +41,7 @@ class DocumentService
      */
     public function download(ApplicationDocument $document): StreamedResponse
     {
-        if (!Storage::disk('local')->exists($document->file_path)) {
+        if (! Storage::disk('local')->exists($document->file_path)) {
             abort(404, 'Dokumen tidak ditemukan.');
         }
 

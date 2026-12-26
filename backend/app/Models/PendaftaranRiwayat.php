@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class PendaftaranRiwayat extends Model
 {
     protected $table = 'pendaftaran_riwayat';
+
     public $timestamps = false;
 
     protected $fillable = [

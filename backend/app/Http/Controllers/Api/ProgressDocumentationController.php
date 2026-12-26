@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
 use App\Models\ProgressDocumentation;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -85,8 +85,8 @@ class ProgressDocumentationController extends Controller
         $ext = strtolower($file->getClientOriginalExtension());
         $fileType = in_array($ext, ['jpg', 'jpeg', 'png']) ? 'image' : 'pdf';
 
-        $filename = 'progress_' . $pendaftaran->id . '_' . Str::random(10) . '.' . $ext;
-        $path = $file->storeAs('progress_docs/' . $pendaftaran->id, $filename, 'public');
+        $filename = 'progress_'.$pendaftaran->id.'_'.Str::random(10).'.'.$ext;
+        $path = $file->storeAs('progress_docs/'.$pendaftaran->id, $filename, 'public');
 
         $doc = ProgressDocumentation::create([
             'pendaftaran_id' => $pendaftaran->id,
@@ -133,6 +133,16 @@ class ProgressDocumentationController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
+        if (
+            $user->role !== 'admin' &&
+            $doc->pendaftaran?->status === Pendaftaran::STATUS_SELESAI
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dokumentasi PKL yang telah selesai tidak dapat diubah.',
+            ], 422);
+        }
+
         $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -163,6 +173,16 @@ class ProgressDocumentationController extends Controller
 
         if ($user->role !== 'admin' && $doc->user_id !== $user->id) {
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        if (
+            $user->role !== 'admin' &&
+            $doc->pendaftaran?->status === Pendaftaran::STATUS_SELESAI
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dokumentasi PKL yang telah selesai tidak dapat dihapus.',
+            ], 422);
         }
 
         if (Storage::disk('public')->exists($doc->file_path)) {

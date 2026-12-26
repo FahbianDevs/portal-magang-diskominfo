@@ -186,28 +186,28 @@ class UserRepository
                         'ILIKE',
                         "%{$search}%"
                     )
-                    ->orWhereHas(
-                        'profile',
-                        function ($profileQuery) use ($search) {
+                        ->orWhereHas(
+                            'profile',
+                            function ($profileQuery) use ($search) {
 
-                            $profileQuery
-                                ->where(
-                                    'nama_lengkap',
-                                    'ILIKE',
-                                    "%{$search}%"
-                                )
-                                ->orWhere(
-                                    'institusi',
-                                    'ILIKE',
-                                    "%{$search}%"
-                                )
-                                ->orWhere(
-                                    'nik_nisn_nim',
-                                    'ILIKE',
-                                    "%{$search}%"
-                                );
-                        }
-                    );
+                                $profileQuery
+                                    ->where(
+                                        'nama_lengkap',
+                                        'ILIKE',
+                                        "%{$search}%"
+                                    )
+                                    ->orWhere(
+                                        'institusi',
+                                        'ILIKE',
+                                        "%{$search}%"
+                                    )
+                                    ->orWhere(
+                                        'nik_nisn_nim',
+                                        'ILIKE',
+                                        "%{$search}%"
+                                    );
+                            }
+                        );
                 }
             );
         }

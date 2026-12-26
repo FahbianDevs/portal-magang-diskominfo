@@ -71,7 +71,7 @@ class NotificationService
             'user_id' => $pendaftaran->user_id,
             'type' => 'application_rejected',
             'title' => 'Pendaftaran Ditolak',
-            'message' => "Pendaftaran PKL Anda ({$pendaftaran->nomor_registrasi}) ditolak. " .
+            'message' => "Pendaftaran PKL Anda ({$pendaftaran->nomor_registrasi}) ditolak. ".
                          ($pendaftaran->catatan_admin ? "Catatan: {$pendaftaran->catatan_admin}" : ''),
             'data' => [
                 'pendaftaran_id' => $pendaftaran->id,
@@ -92,7 +92,7 @@ class NotificationService
             'user_id' => $pendaftaran->user_id,
             'type' => 'application_revision',
             'title' => 'Permintaan Revisi Dokumen',
-            'message' => "Pendaftaran PKL Anda ({$pendaftaran->nomor_registrasi}) memerlukan revisi. " .
+            'message' => "Pendaftaran PKL Anda ({$pendaftaran->nomor_registrasi}) memerlukan revisi. ".
                          ($pendaftaran->catatan_admin ? "Catatan: {$pendaftaran->catatan_admin}" : ''),
             'data' => [
                 'pendaftaran_id' => $pendaftaran->id,
@@ -104,6 +104,61 @@ class NotificationService
             'type' => 'application_revision',
             'title' => 'Permintaan Revisi Dokumen',
             'message' => 'Pendaftaran PKL Anda memerlukan revisi dokumen.',
+        ]);
+    }
+
+    public function notifyCompletionRequested(Pendaftaran $pendaftaran): void
+    {
+        $admins = $this->userRepository->getAdmins();
+
+        foreach ($admins as $admin) {
+            $this->notificationRepository->create([
+                'user_id' => $admin->id,
+                'type' => 'completion_requested',
+                'title' => 'Permohonan Penyelesaian PKL',
+                'message' => "Pemohon mengajukan penyelesaian PKL ({$pendaftaran->nomor_registrasi}).",
+                'data' => ['pendaftaran_id' => $pendaftaran->id],
+            ]);
+        }
+
+        $this->broadcastToSocket('admin', 'notification:new', [
+            'type' => 'completion_requested',
+            'title' => 'Permohonan Penyelesaian PKL',
+            'message' => "Pemohon mengajukan penyelesaian PKL ({$pendaftaran->nomor_registrasi}).",
+            'pendaftaran_id' => $pendaftaran->id,
+        ]);
+    }
+
+    public function notifyCompletionResult(
+        Pendaftaran $pendaftaran,
+        string $status,
+        ?string $note = null
+    ): void {
+        $completed = $status === Pendaftaran::STATUS_SELESAI;
+        $title = $completed ? 'PKL Selesai' : 'Permohonan Penyelesaian Ditolak';
+        $message = $completed
+            ? "PKL Anda ({$pendaftaran->nomor_registrasi}) telah ditandai selesai."
+            : "Permohonan penyelesaian PKL ({$pendaftaran->nomor_registrasi}) ditolak.".($note ? " Catatan: {$note}" : '');
+        $type = $completed ? 'completion_completed' : 'completion_rejected';
+
+        $this->notificationRepository->create([
+            'user_id' => $pendaftaran->user_id,
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'data' => [
+                'pendaftaran_id' => $pendaftaran->id,
+                'nomor_registrasi' => $pendaftaran->nomor_registrasi,
+                'status' => $status,
+            ],
+        ]);
+
+        $this->broadcastToSocket("user:{$pendaftaran->user_id}", 'notification:new', [
+            'type' => $type,
+            'title' => $title,
+            'message' => $message,
+            'pendaftaran_id' => $pendaftaran->id,
+            'status' => $status,
         ]);
     }
 
@@ -194,7 +249,14 @@ class NotificationService
         $socketUrl = config('services.socket.url', env('SOCKET_SERVER_URL', 'http://localhost:3001'));
 
         try {
-            Http::timeout(5)->post("{$socketUrl}/emit", [
+            $request = Http::timeout(5);
+            $secret = config('services.socket.secret');
+
+            if ($secret) {
+                $request = $request->withHeader('X-Internal-Secret', $secret);
+            }
+
+            $request->post("{$socketUrl}/emit", [
                 'event' => $event,
                 'room' => $room,
                 'data' => $data,

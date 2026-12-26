@@ -28,7 +28,9 @@ class ApplicationDocument extends Model
     }
 
     const TYPE_CV = 'cv';
+
     const TYPE_MOTIVATION = 'motivation_letter';
+
     const TYPE_RECOMMENDATION = 'recommendation_letter';
 
     const TYPES = [
@@ -60,8 +62,9 @@ class ApplicationDocument extends Model
     {
         $bytes = $this->file_size;
         if ($bytes >= 1048576) {
-            return round($bytes / 1048576, 2) . ' MB';
+            return round($bytes / 1048576, 2).' MB';
         }
-        return round($bytes / 1024, 2) . ' KB';
+
+        return round($bytes / 1024, 2).' KB';
     }
 }

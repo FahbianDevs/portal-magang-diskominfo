@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from "react";
 import {
   FileText,
   Clock,
@@ -14,100 +14,111 @@ import {
   User,
   Building2,
   Calendar,
-} from 'lucide-react'
-import api from '../../services/api'
-import { useToast } from '../../components/Toast'
+} from "lucide-react";
+import api from "../../services/api";
+import { useToast } from "../../components/Toast";
 
 export default function AdminProgressPage() {
-  const { toast } = useToast()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [filterStatus, setFilterStatus] = useState('semua')
-  const [searchQuery, setSearchQuery] = useState('')
+  const { toast } = useToast();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filterStatus, setFilterStatus] = useState("semua");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Modal Verifikasi / Catatan
   const [actionModal, setActionModal] = useState({
     open: false,
     item: null,
-    status: '',
-    catatan_admin: '',
-  })
-  const [processing, setProcessing] = useState(false)
+    status: "",
+    catatan_admin: "",
+  });
+  const [processing, setProcessing] = useState(false);
 
   const fetchProgress = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      const res = await api.get('/admin/progress')
-      setItems(res.data?.data || [])
+      const res = await api.get("/admin/progress");
+      setItems(res.data?.data || []);
     } catch {
-      toast('Gagal memuat data dokumentasi progress PKL', 'error')
+      toast("Gagal memuat data dokumentasi progress PKL", "error");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchProgress()
-  }, [])
+    fetchProgress();
+  }, []);
 
   const handlePreviewFile = (fileUrl) => {
     if (!fileUrl) {
-      toast('URL file tidak ditemukan.', 'error')
-      return
+      toast("URL file tidak ditemukan.", "error");
+      return;
     }
-    window.open(fileUrl, '_blank')
-  }
+    window.open(fileUrl, "_blank");
+  };
 
   const handleDownloadFile = async (fileUrl, fileName) => {
     try {
-      toast('Mengunduh dokumen...', 'info')
+      toast("Mengunduh dokumen...", "info");
       const res = await api.get(fileUrl, {
-        responseType: 'blob',
-      })
-      const url = window.URL.createObjectURL(new Blob([res.data]))
-      const link = document.createElement('a')
-      link.href = url
-      link.setAttribute('download', fileName || 'progress_pkl')
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
-      toast('Berhasil mengunduh dokumen', 'success')
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "progress_pkl");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast("Berhasil mengunduh dokumen", "success");
     } catch {
-      toast('Gagal mengunduh dokumen.', 'error')
+      toast("Gagal mengunduh dokumen.", "error");
     }
-  }
+  };
 
   const handleUpdateStatus = async (e) => {
-    e.preventDefault()
-    if (!actionModal.item) return
-    setProcessing(true)
+    e.preventDefault();
+    if (!actionModal.item) return;
+    setProcessing(true);
     try {
       await api.put(`/admin/progress/${actionModal.item.id}/status`, {
         status: actionModal.status,
         catatan_admin: actionModal.catatan_admin,
-      })
-      toast(`Status laporan progress diperbarui menjadi "${actionModal.status}"`, 'success')
-      setActionModal({ open: false, item: null, status: '', catatan_admin: '' })
-      fetchProgress()
+      });
+      toast(
+        `Status laporan progress diperbarui menjadi "${actionModal.status}"`,
+        "success",
+      );
+      setActionModal({
+        open: false,
+        item: null,
+        status: "",
+        catatan_admin: "",
+      });
+      fetchProgress();
     } catch (err) {
-      toast(err.response?.data?.message || 'Gagal memperbarui status.', 'error')
+      toast(
+        err.response?.data?.message || "Gagal memperbarui status.",
+        "error",
+      );
     } finally {
-      setProcessing(false)
+      setProcessing(false);
     }
-  }
+  };
 
   const filteredItems = items.filter((item) => {
     const matchesStatus =
-      filterStatus === 'semua' ? true : item.status === filterStatus
-    const q = searchQuery.toLowerCase()
+      filterStatus === "semua" ? true : item.status === filterStatus;
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      (item.title || '').toLowerCase().includes(q) ||
-      (item.description || '').toLowerCase().includes(q) ||
-      (item.user?.nama_lengkap || '').toLowerCase().includes(q) ||
-      (item.user?.email || '').toLowerCase().includes(q)
-    return matchesStatus && matchesSearch
-  })
+      (item.title || "").toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q) ||
+      (item.user?.nama_lengkap || "").toLowerCase().includes(q) ||
+      (item.user?.email || "").toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <div className="space-y-8 pb-12">
@@ -118,7 +129,8 @@ export default function AdminProgressPage() {
             Pantau Laporan & Dokumentasi Progress PKL
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Verifikasi laporan kegiatan harian/mingguan dan unggahan foto/PDF dari seluruh pemohon magang.
+            Verifikasi laporan kegiatan harian/mingguan dan unggahan foto/PDF
+            dari seluruh pemohon magang.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -131,7 +143,10 @@ export default function AdminProgressPage() {
       {/* Filter & Search Bar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
-          <Search size={16} className="absolute left-3.5 top-3 text-slate-400" />
+          <Search
+            size={16}
+            className="absolute left-3.5 top-3 text-slate-400"
+          />
           <input
             type="text"
             value={searchQuery}
@@ -177,9 +192,8 @@ export default function AdminProgressPage() {
         ) : (
           filteredItems.map((item) => {
             const namaPemohon =
-              item.user?.nama_lengkap || item.user?.email || 'Pemohon PKL'
-            const bidang =
-              item.bidang || 'Bidang Diskominfo'
+              item.user?.nama_lengkap || item.user?.email || "Pemohon PKL";
+            const bidang = item.bidang || "Bidang Diskominfo";
 
             return (
               <div
@@ -199,7 +213,10 @@ export default function AdminProgressPage() {
                       </span>
                       <span className="text-xs text-slate-400 flex items-center gap-1">
                         <Calendar size={13} />
-                        <span>{item.tanggal_kegiatan || item.created_at?.slice(0, 10)}</span>
+                        <span>
+                          {item.tanggal_kegiatan ||
+                            item.created_at?.slice(0, 10)}
+                        </span>
                       </span>
                     </div>
 
@@ -217,11 +234,13 @@ export default function AdminProgressPage() {
                       <div className="inline-flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
                         <FileText size={18} className="text-blue-600" />
                         <div className="text-xs font-semibold text-slate-800">
-                          {item.original_name} ({item.file_type?.toUpperCase() || 'FILE'})
+                          {item.original_name} (
+                          {item.file_type?.toUpperCase() || "FILE"})
                         </div>
                         <div className="flex items-center gap-1.5 ml-2">
                           <button
                             type="button"
+                            aria-label="Tutup dialog"
                             onClick={() => handlePreviewFile(item.file_url)}
                             className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors"
                             title="Pratinjau file"
@@ -230,7 +249,12 @@ export default function AdminProgressPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDownloadFile(item.file_url, item.original_name)}
+                            onClick={() =>
+                              handleDownloadFile(
+                                item.file_url,
+                                item.original_name,
+                              )
+                            }
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                             title="Unduh file"
                           >
@@ -253,18 +277,18 @@ export default function AdminProgressPage() {
                   <div className="flex flex-col items-end gap-3 shrink-0">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                        item.status === 'disetujui'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : item.status === 'revisi'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-blue-50 text-blue-700 border-blue-200'
+                        item.status === "disetujui"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : item.status === "revisi"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
                       }`}
                     >
-                      {item.status === 'disetujui'
-                        ? 'Disetujui'
-                        : item.status === 'revisi'
-                        ? 'Revisi'
-                        : 'Menunggu Verifikasi'}
+                      {item.status === "disetujui"
+                        ? "Disetujui"
+                        : item.status === "revisi"
+                          ? "Revisi"
+                          : "Menunggu Verifikasi"}
                     </span>
 
                     <div className="flex items-center gap-2">
@@ -274,8 +298,9 @@ export default function AdminProgressPage() {
                           setActionModal({
                             open: true,
                             item,
-                            status: 'disetujui',
-                            catatan_admin: item.catatan_admin || 'Kegiatan disetujui.',
+                            status: "disetujui",
+                            catatan_admin:
+                              item.catatan_admin || "Kegiatan disetujui.",
                           })
                         }
                         className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1 transition-all"
@@ -289,8 +314,10 @@ export default function AdminProgressPage() {
                           setActionModal({
                             open: true,
                             item,
-                            status: 'revisi',
-                            catatan_admin: item.catatan_admin || 'Mohon berikan detail foto/laporan yang lebih jelas.',
+                            status: "revisi",
+                            catatan_admin:
+                              item.catatan_admin ||
+                              "Mohon berikan detail foto/laporan yang lebih jelas.",
                           })
                         }
                         className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs inline-flex items-center gap-1 transition-all"
@@ -302,7 +329,7 @@ export default function AdminProgressPage() {
                   </div>
                 </div>
               </div>
-            )
+            );
           })
         )}
       </div>
@@ -313,14 +340,19 @@ export default function AdminProgressPage() {
           <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-xl border border-slate-200/80">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-extrabold text-base text-slate-900">
-                {actionModal.status === 'disetujui'
-                  ? 'Setujui Laporan Progress'
-                  : 'Minta Revisi Laporan'}
+                {actionModal.status === "disetujui"
+                  ? "Setujui Laporan Progress"
+                  : "Minta Revisi Laporan"}
               </h3>
               <button
                 type="button"
                 onClick={() =>
-                  setActionModal({ open: false, item: null, status: '', catatan_admin: '' })
+                  setActionModal({
+                    open: false,
+                    item: null,
+                    status: "",
+                    catatan_admin: "",
+                  })
                 }
                 className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700"
               >
@@ -330,14 +362,21 @@ export default function AdminProgressPage() {
 
             <form onSubmit={handleUpdateStatus} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <label
+                  htmlFor="progress-status-note"
+                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2"
+                >
                   Catatan untuk Pemohon
                 </label>
                 <textarea
+                  id="progress-status-note"
                   rows="3"
                   value={actionModal.catatan_admin}
                   onChange={(e) =>
-                    setActionModal({ ...actionModal, catatan_admin: e.target.value })
+                    setActionModal({
+                      ...actionModal,
+                      catatan_admin: e.target.value,
+                    })
                   }
                   placeholder="Tambahkan catatan untuk pemohon (opsional)..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -348,7 +387,12 @@ export default function AdminProgressPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setActionModal({ open: false, item: null, status: '', catatan_admin: '' })
+                    setActionModal({
+                      open: false,
+                      item: null,
+                      status: "",
+                      catatan_admin: "",
+                    })
                   }
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs"
                 >
@@ -358,12 +402,12 @@ export default function AdminProgressPage() {
                   type="submit"
                   disabled={processing}
                   className={`px-5 py-2 rounded-xl text-white font-bold text-xs shadow-xs ${
-                    actionModal.status === 'disetujui'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-amber-500 hover:bg-amber-600'
+                    actionModal.status === "disetujui"
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-amber-500 hover:bg-amber-600"
                   }`}
                 >
-                  {processing ? 'Menyimpan...' : 'Simpan Status'}
+                  {processing ? "Menyimpan..." : "Simpan Status"}
                 </button>
               </div>
             </form>
@@ -371,5 +415,5 @@ export default function AdminProgressPage() {
         </div>
       )}
     </div>
-  )
+  );
 }

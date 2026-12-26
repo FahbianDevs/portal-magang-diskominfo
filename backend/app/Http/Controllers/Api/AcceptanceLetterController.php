@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Pendaftaran;
 use App\Models\AcceptanceLetter;
+use App\Models\Pendaftaran;
 use App\Services\AcceptanceLetterService;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AcceptanceLetterController extends Controller
 {
@@ -22,7 +22,7 @@ class AcceptanceLetterController extends Controller
     {
         $pendaftaran = Pendaftaran::findOrFail($id);
 
-        if ($pendaftaran->status !== Pendaftaran::STATUS_DITERIMA) {
+        if (! in_array($pendaftaran->status, [Pendaftaran::STATUS_DITERIMA, Pendaftaran::STATUS_SELESAI], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Surat balasan hanya bisa dibuat untuk pendaftaran yang berstatus Diterima.',
@@ -63,7 +63,7 @@ class AcceptanceLetterController extends Controller
 
         $letter = AcceptanceLetter::where('pendaftaran_id', $pendaftaran->id)->first();
 
-        if (!$letter) {
+        if (! $letter) {
             return response()->json([
                 'success' => false,
                 'message' => 'Surat balasan belum dibuat.',
@@ -95,7 +95,7 @@ class AcceptanceLetterController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
-        if ($pendaftaran->status !== Pendaftaran::STATUS_DITERIMA) {
+        if (! in_array($pendaftaran->status, [Pendaftaran::STATUS_DITERIMA, Pendaftaran::STATUS_SELESAI], true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Surat balasan belum tersedia karena status pengajuan belum Diterima.',

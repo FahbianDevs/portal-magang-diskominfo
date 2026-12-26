@@ -40,7 +40,7 @@ class UserController extends Controller
     {
         $user = $this->userRepository->findById($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'User tidak ditemukan.',
@@ -79,7 +79,7 @@ class UserController extends Controller
     {
         $user = $this->userRepository->findById($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'User tidak ditemukan.',

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Repositories\PendaftaranRepository;
 use App\Repositories\BidangRepository;
+use App\Repositories\PendaftaranRepository;
 use App\Repositories\UserRepository;
 use Illuminate\Http\JsonResponse;
 
@@ -44,7 +44,7 @@ class DashboardController extends Controller
 
         // Calculate acceptance rate
         $total = $statusCounts['total'];
-        $accepted = $statusCounts['diterima'];
+        $accepted = $statusCounts['diterima'] + $statusCounts['selesai'];
         $acceptanceRate = $total > 0 ? round(($accepted / $total) * 100, 1) : 0;
 
         return response()->json([

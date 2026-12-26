@@ -21,6 +21,8 @@ class Pendaftaran extends Model
         'catatan_admin',
         'registration_type',
         'group_name',
+        'completed_at',
+        'completion_automation_policy',
     ];
 
     protected function casts(): array
@@ -28,15 +30,23 @@ class Pendaftaran extends Model
         return [
             'tgl_mulai' => 'date',
             'tgl_selesai' => 'date',
+            'completed_at' => 'datetime',
         ];
     }
 
     const STATUS_DRAFT = 'draft';
+
     const STATUS_MENUNGGU = 'menunggu_verifikasi';
+
     const STATUS_REVISI = 'revisi';
+
     const STATUS_DITERIMA = 'diterima';
+
     const STATUS_DITOLAK = 'ditolak';
+
     const STATUS_DIBATALKAN = 'dibatalkan';
+
+    const STATUS_SELESAI = 'selesai';
 
     const STATUSES = [
         self::STATUS_DRAFT,
@@ -45,6 +55,7 @@ class Pendaftaran extends Model
         self::STATUS_DITERIMA,
         self::STATUS_DITOLAK,
         self::STATUS_DIBATALKAN,
+        self::STATUS_SELESAI,
     ];
 
     // ── Relationships ───────────────────────────────────────
@@ -82,6 +93,21 @@ class Pendaftaran extends Model
     public function progressDocs()
     {
         return $this->hasMany(ProgressDocumentation::class, 'pendaftaran_id')->orderBy('activity_date', 'desc');
+    }
+
+    public function completionRequests()
+    {
+        return $this->hasMany(CompletionRequest::class, 'pendaftaran_id')->latest('requested_at');
+    }
+
+    public function latestCompletionRequest()
+    {
+        return $this->hasOne(CompletionRequest::class, 'pendaftaran_id')->latestOfMany('requested_at');
+    }
+
+    public function completionCertificate()
+    {
+        return $this->hasOne(CompletionCertificate::class, 'pendaftaran_id');
     }
 
     // ── Scopes ──────────────────────────────────────────────
@@ -149,6 +175,7 @@ class Pendaftaran extends Model
             self::STATUS_DITERIMA => 'Diterima',
             self::STATUS_DITOLAK => 'Ditolak',
             self::STATUS_DIBATALKAN => 'Dibatalkan',
+            self::STATUS_SELESAI => 'Selesai PKL',
             default => $this->status,
         };
     }

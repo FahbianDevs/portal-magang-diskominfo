@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Bidang;
 use App\Repositories\BidangRepository;
-
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -182,7 +181,7 @@ class QuotaService
          */
         $bidang = $bidang->fresh();
 
-        if (!$bidang) {
+        if (! $bidang) {
             return;
         }
 
@@ -199,45 +198,40 @@ class QuotaService
 
         try {
             Http::timeout(5)
+                ->withHeaders(
+                    $this->socketInternalHeaders()
+                )
                 ->post(
                     "{$socketUrl}/emit",
                     [
-                        'event' =>
-                            'quota:updated',
+                        'event' => 'quota:updated',
 
                         'data' => [
-                            'id' =>
-                                $bidang->id,
+                            'id' => $bidang->id,
 
-                            'nama_bidang' =>
-                                $bidang->nama_bidang,
+                            'nama_bidang' => $bidang->nama_bidang,
 
-                            'kuota_maksimal' =>
-                                (int) $bidang->kuota_maksimal,
+                            'kuota_maksimal' => (int) $bidang->kuota_maksimal,
 
-                            'sisa_kuota' =>
-                                (int) $bidang->sisa_kuota,
+                            'sisa_kuota' => (int) $bidang->sisa_kuota,
 
                             /*
                              * Kuota yang sudah digunakan.
                              */
-                            'kuota_terisi' =>
-                                max(
-                                    0,
-                                    (int) $bidang->kuota_maksimal -
-                                    (int) $bidang->sisa_kuota
-                                ),
+                            'kuota_terisi' => max(
+                                0,
+                                (int) $bidang->kuota_maksimal -
+                                (int) $bidang->sisa_kuota
+                            ),
 
                             /*
                              * Persentase keterisian.
                              */
-                            'percentage' =>
-                                $this->calculatePercentage(
-                                    $bidang
-                                ),
+                            'percentage' => $this->calculatePercentage(
+                                $bidang
+                            ),
 
-                            'is_available' =>
-                                $bidang->isAvailable(),
+                            'is_available' => $bidang->isAvailable(),
                         ],
                     ]
                 );
@@ -245,11 +239,9 @@ class QuotaService
             Log::warning(
                 'Failed to broadcast quota update.',
                 [
-                    'bidang_id' =>
-                        $bidang->id,
+                    'bidang_id' => $bidang->id,
 
-                    'error' =>
-                        $e->getMessage(),
+                    'error' => $e->getMessage(),
                 ]
             );
         }
@@ -269,32 +261,25 @@ class QuotaService
                 ->map(
                     function ($bidang) {
                         return [
-                            'id' =>
-                                $bidang->id,
+                            'id' => $bidang->id,
 
-                            'nama_bidang' =>
-                                $bidang->nama_bidang,
+                            'nama_bidang' => $bidang->nama_bidang,
 
-                            'kuota_maksimal' =>
-                                (int) $bidang->kuota_maksimal,
+                            'kuota_maksimal' => (int) $bidang->kuota_maksimal,
 
-                            'sisa_kuota' =>
-                                (int) $bidang->sisa_kuota,
+                            'sisa_kuota' => (int) $bidang->sisa_kuota,
 
-                            'kuota_terisi' =>
-                                max(
-                                    0,
-                                    (int) $bidang->kuota_maksimal -
-                                    (int) $bidang->sisa_kuota
-                                ),
+                            'kuota_terisi' => max(
+                                0,
+                                (int) $bidang->kuota_maksimal -
+                                (int) $bidang->sisa_kuota
+                            ),
 
-                            'percentage' =>
-                                $this->calculatePercentage(
-                                    $bidang
-                                ),
+                            'percentage' => $this->calculatePercentage(
+                                $bidang
+                            ),
 
-                            'is_available' =>
-                                $bidang->isAvailable(),
+                            'is_available' => $bidang->isAvailable(),
                         ];
                     }
                 )
@@ -313,22 +298,22 @@ class QuotaService
 
         try {
             Http::timeout(5)
+                ->withHeaders(
+                    $this->socketInternalHeaders()
+                )
                 ->post(
                     "{$socketUrl}/emit",
                     [
-                        'event' =>
-                            'quota:bulk_updated',
+                        'event' => 'quota:bulk_updated',
 
-                        'data' =>
-                            $quotas,
+                        'data' => $quotas,
                     ]
                 );
         } catch (\Throwable $e) {
             Log::warning(
                 'Failed to broadcast bulk quota update.',
                 [
-                    'error' =>
-                        $e->getMessage(),
+                    'error' => $e->getMessage(),
                 ]
             );
         }
@@ -358,5 +343,14 @@ class QuotaService
                 $maxQuota
             ) * 100
         );
+    }
+
+    protected function socketInternalHeaders(): array
+    {
+        $secret = config('services.socket.secret');
+
+        return $secret
+            ? ['X-Internal-Secret' => $secret]
+            : [];
     }
 }

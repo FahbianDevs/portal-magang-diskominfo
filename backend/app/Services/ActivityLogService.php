@@ -25,7 +25,13 @@ class ActivityLogService
 
         try {
             $socketUrl = config('services.socket.url', env('SOCKET_SERVER_URL', 'http://localhost:3001'));
-            Http::timeout(5)->post("{$socketUrl}/emit", [
+            $request = Http::timeout(5);
+            $secret = config('services.socket.secret');
+            if ($secret) {
+                $request = $request->withHeader('X-Internal-Secret', $secret);
+            }
+
+            $request->post("{$socketUrl}/emit", [
                 'event' => 'activity:new',
                 'room' => 'admin',
                 'data' => [

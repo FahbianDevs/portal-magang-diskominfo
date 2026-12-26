@@ -72,7 +72,7 @@ class DivisionController extends Controller
     {
         $bidang = $this->bidangRepository->findById($id);
 
-        if (!$bidang) {
+        if (! $bidang) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bidang tidak ditemukan.',
@@ -91,7 +91,7 @@ class DivisionController extends Controller
     ): JsonResponse {
         $bidang = $this->bidangRepository->findById($id);
 
-        if (!$bidang) {
+        if (! $bidang) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bidang tidak ditemukan.',
@@ -112,7 +112,7 @@ class DivisionController extends Controller
             $data['sisa_kuota']
         );
 
-        if (!empty($data)) {
+        if (! empty($data)) {
             $bidang = $this->bidangRepository->update(
                 $bidang,
                 $data
@@ -153,7 +153,7 @@ class DivisionController extends Controller
     ): JsonResponse {
         $bidang = $this->bidangRepository->findById($id);
 
-        if (!$bidang) {
+        if (! $bidang) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bidang tidak ditemukan.',

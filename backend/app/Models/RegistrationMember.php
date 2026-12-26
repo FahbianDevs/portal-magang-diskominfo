@@ -22,6 +22,7 @@ class RegistrationMember extends Model
     ];
 
     const ROLE_LEADER = 'leader';
+
     const ROLE_MEMBER = 'member';
 
     // ── Relationships ───────────────────────────────────────

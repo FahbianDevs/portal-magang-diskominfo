@@ -23,16 +23,49 @@ class LandingPageSeeder extends Seeder
                 'sort_order' => 2,
             ],
             [
-                'section_key' => 'about_title',
-                'section_type' => 'text',
-                'content' => 'Tentang Program Magang Diskominfo',
+                'section_key' => 'hero_image',
+                'section_type' => 'image',
+                'content' => '/assets/hero-bg.png',
                 'sort_order' => 3,
             ],
             [
-                'section_key' => 'about_description',
+                'section_key' => 'about_title',
+                'section_type' => 'text',
+                'content' => 'Tentang Program Magang Diskominfo',
+                'sort_order' => 4,
+            ],
+            [
+                'section_key' => 'about_content',
                 'section_type' => 'text',
                 'content' => 'Dinas Komunikasi dan Informatika membuka kesempatan bagi mahasiswa dan siswa SMK untuk mengembangkan potensi melalui praktik kerja lapangan di lingkungan pemerintahan yang inovatif dan berteknologi tinggi.',
-                'sort_order' => 4,
+                'sort_order' => 5,
+            ],
+            [
+                'section_key' => 'announcement_title',
+                'section_type' => 'text',
+                'content' => '',
+                'sort_order' => 6,
+            ],
+            [
+                'section_key' => 'announcement_content',
+                'section_type' => 'text',
+                'content' => '',
+                'sort_order' => 7,
+            ],
+            [
+                'section_key' => 'features',
+                'section_type' => 'json',
+                'content' => json_encode([
+                    [
+                        'title' => 'Pengalaman Profesional',
+                        'description' => 'Belajar langsung dalam lingkungan kerja pemerintahan dan proyek digital.',
+                    ],
+                    [
+                        'title' => 'Pembimbing Lapangan',
+                        'description' => 'Didampingi oleh pegawai berpengalaman sesuai bidang magang.',
+                    ],
+                ]),
+                'sort_order' => 8,
             ],
             [
                 'section_key' => 'requirements_title',
@@ -48,7 +81,7 @@ class LandingPageSeeder extends Seeder
                     'Memiliki surat pengantar resmi dari perguruan tinggi atau sekolah.',
                     'Melampirkan Curriculum Vitae (CV) terbaru dan transkrip nilai/rapor.',
                     'Bersedia mematuhi jam kerja dan tata tertib di Dinas Komunikasi dan Informatika.',
-                    'Dapat mengajukan pendaftaran secara Individu maupun Kelompok (maksimal 6 orang).'
+                    'Dapat mengajukan pendaftaran secara Individu maupun Kelompok (maksimal 6 orang).',
                 ]),
                 'sort_order' => 6,
             ],

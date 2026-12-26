@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { io } from 'socket.io-client'
 import { useAuth } from './index'
+import api from '../services/api'
 
 const SocketContext = createContext()
 
@@ -15,6 +16,36 @@ export function SocketProvider({ children }) {
   const [unreadCount, setUnreadCount] = useState(0)
 
   const socketRef = useRef(null)
+
+  const refreshNotifications = async () => {
+    if (!token) {
+      setNotifications([])
+      setUnreadCount(0)
+      return
+    }
+
+    try {
+      const res = await api.get('/notifications')
+      const items = res.data?.data || []
+
+      setNotifications(items.map((item) => ({
+        id: item.id,
+        read: item.is_read,
+        timestamp: item.created_at,
+        title: item.title,
+        message: item.message,
+        type: item.type,
+        data: item.data,
+      })))
+      setUnreadCount(Number(res.data?.unread_count || 0))
+    } catch {
+      // Keep the socket state when the REST endpoint is temporarily unavailable.
+    }
+  }
+
+  useEffect(() => {
+    refreshNotifications()
+  }, [token])
 
   useEffect(() => {
     const newSocket = io(SOCKET_URL, {
@@ -46,6 +77,7 @@ export function SocketProvider({ children }) {
     })
 
     newSocket.on('notification:new', (notif) => {
+      refreshNotifications()
       setNotifications((prev) => [
         {
           id: Date.now() + Math.random(),
@@ -82,16 +114,25 @@ export function SocketProvider({ children }) {
     }
   }
 
-  const markAsRead = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    )
-    setUnreadCount((prev) => Math.max(0, prev - 1))
+  const markAsRead = async (id) => {
+    try {
+      await api.patch(`/notifications/${id}/read`)
+    } finally {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+      )
+      setUnreadCount((prev) => Math.max(0, prev - 1))
+    }
   }
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-    setUnreadCount(0)
+  const markAllAsRead = async () => {
+    try {
+      await api.post('/notifications/read-all')
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+      setUnreadCount(0)
+    } catch {
+      await refreshNotifications()
+    }
   }
 
   const clearNotifications = () => {

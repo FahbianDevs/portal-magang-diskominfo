@@ -2,20 +2,15 @@
 
 namespace App\Services;
 
-use App\Models\User;
-use App\Models\OtpVerification;
-use App\Models\ProfilPemohon;
-
-use App\Repositories\UserRepository;
-use App\Repositories\ActivityLogRepository;
-
 use App\Jobs\SendEmailJob;
-
 use App\Mail\OtpVerificationMail;
 use App\Mail\PasswordResetOtpMail;
-
+use App\Models\OtpVerification;
+use App\Models\ProfilPemohon;
+use App\Models\User;
+use App\Repositories\ActivityLogRepository;
+use App\Repositories\UserRepository;
 use Carbon\Carbon;
-
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -39,11 +34,11 @@ class AuthService
     {
         return DB::transaction(function () use ($data) {
 
-            $hasEmail = !empty($data['email']);
+            $hasEmail = ! empty($data['email']);
 
             $email = $hasEmail
                 ? strtolower(trim($data['email']))
-                : $data['nik_nisn_nim'] . '@pkl.diskominfo.kukar.id';
+                : $data['nik_nisn_nim'].'@pkl.diskominfo.kukar.id';
 
             /*
              * Cek apakah akun sudah terdaftar.
@@ -87,7 +82,7 @@ class AuthService
              * Jika tidak memakai email asli,
              * akun langsung aktif.
              */
-            if (!$hasEmail) {
+            if (! $hasEmail) {
 
                 $user->update([
                     'email_verified_at' => now(),
@@ -100,8 +95,7 @@ class AuthService
                 return [
                     'user' => $user->load('profile'),
 
-                    'message' =>
-                        'Registrasi tanpa email berhasil! Akun Anda langsung aktif.',
+                    'message' => 'Registrasi tanpa email berhasil! Akun Anda langsung aktif.',
 
                     'requires_otp' => false,
                 ];
@@ -139,20 +133,16 @@ class AuthService
             }
 
             return [
-                'user' =>
-                    $user->load('profile'),
+                'user' => $user->load('profile'),
 
-                'message' =>
-                    'Registrasi berhasil. Silakan verifikasi email Anda.',
+                'message' => 'Registrasi berhasil. Silakan verifikasi email Anda.',
 
-                'requires_otp' =>
-                    true,
+                'requires_otp' => true,
 
                 /*
                  * Development only.
                  */
-                'otp_code' =>
-                    $otp->kode_otp,
+                'otp_code' => $otp->kode_otp,
             ];
         });
     }
@@ -182,7 +172,7 @@ class AuthService
         /*
          * Jika bukan email, cari berdasarkan NIK/NISN/NIM.
          */
-        if (!$user) {
+        if (! $user) {
 
             $profile = ProfilPemohon::where(
                 'nik_nisn_nim',
@@ -201,8 +191,8 @@ class AuthService
          * Validasi akun dan password.
          */
         if (
-            !$user ||
-            !Hash::check(
+            ! $user ||
+            ! Hash::check(
                 $password,
                 $user->password
             )
@@ -218,8 +208,8 @@ class AuthService
          * Email asli wajib diverifikasi.
          */
         if (
-            !$user->isVerified() &&
-            !str_ends_with(
+            ! $user->isVerified() &&
+            ! str_ends_with(
                 $user->email,
                 '@pkl.diskominfo.kukar.id'
             )
@@ -268,11 +258,9 @@ class AuthService
         }
 
         return [
-            'user' =>
-                $user->load('profile'),
+            'user' => $user->load('profile'),
 
-            'token' =>
-                $token,
+            'token' => $token,
         ];
     }
 
@@ -344,7 +332,7 @@ class AuthService
             $email
         );
 
-        if (!$user) {
+        if (! $user) {
 
             throw ValidationException::withMessages([
                 'email' => [
@@ -375,7 +363,7 @@ class AuthService
             ->latest()
             ->first();
 
-        if (!$otpRecord) {
+        if (! $otpRecord) {
 
             throw ValidationException::withMessages([
                 'otp' => [
@@ -431,16 +419,13 @@ class AuthService
             ->plainTextToken;
 
         return [
-            'user' =>
-                $user
-                    ->fresh()
-                    ->load('profile'),
+            'user' => $user
+                ->fresh()
+                ->load('profile'),
 
-            'token' =>
-                $token,
+            'token' => $token,
 
-            'message' =>
-                'Email berhasil diverifikasi.',
+            'message' => 'Email berhasil diverifikasi.',
         ];
     }
 
@@ -532,7 +517,7 @@ class AuthService
         /*
          * Jangan memberitahukan apakah email terdaftar.
          */
-        if (!$user) {
+        if (! $user) {
 
             Log::warning(
                 'Permintaan OTP reset password untuk email tidak terdaftar.',
@@ -587,15 +572,12 @@ class AuthService
             'password_reset_tokens'
         )->updateOrInsert(
             [
-                'email' =>
-                    $user->email,
+                'email' => $user->email,
             ],
             [
-                'token' =>
-                    Hash::make($otp),
+                'token' => Hash::make($otp),
 
-                'created_at' =>
-                    now(),
+                'created_at' => now(),
             ]
         );
 
@@ -682,7 +664,7 @@ class AuthService
          * OTP harus 6 digit.
          */
         if (
-            !preg_match(
+            ! preg_match(
                 '/^\d{6}$/',
                 $otp
             )
@@ -710,7 +692,7 @@ class AuthService
         /*
          * OTP tidak ditemukan.
          */
-        if (!$record) {
+        if (! $record) {
 
             throw ValidationException::withMessages([
                 'otp' => [
@@ -778,7 +760,7 @@ class AuthService
          * Cocokkan OTP dengan hash di database.
          */
         if (
-            !Hash::check(
+            ! Hash::check(
                 $otp,
                 $record->token
             )
@@ -844,7 +826,7 @@ class AuthService
             $email
         );
 
-        if (!$user) {
+        if (! $user) {
 
             throw ValidationException::withMessages([
                 'email' => [
@@ -871,8 +853,7 @@ class AuthService
                  * sehingga password akan di-hash otomatis.
                  */
                 $user->update([
-                    'password' =>
-                        $password,
+                    'password' => $password,
                 ]);
 
                 /*
@@ -934,25 +915,21 @@ class AuthService
     ): OtpVerification {
 
         return OtpVerification::create([
-            'user_id' =>
-                $user->id,
+            'user_id' => $user->id,
 
-            'kode_otp' =>
-                str_pad(
-                    (string) random_int(
-                        0,
-                        999999
-                    ),
-                    6,
-                    '0',
-                    STR_PAD_LEFT
+            'kode_otp' => str_pad(
+                (string) random_int(
+                    0,
+                    999999
                 ),
+                6,
+                '0',
+                STR_PAD_LEFT
+            ),
 
-            'channel' =>
-                'email',
+            'channel' => 'email',
 
-            'expires_at' =>
-                now()->addMinutes(15),
+            'expires_at' => now()->addMinutes(15),
         ]);
     }
 }

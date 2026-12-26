@@ -5,17 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreApplicationRequest;
 use App\Http\Requests\UpdateApplicationStatusRequest;
-use App\Http\Resources\PendaftaranResource;
 use App\Http\Resources\PendaftaranDetailResource;
-
-use App\Models\Pendaftaran;
+use App\Http\Resources\PendaftaranResource;
 use App\Models\AcceptanceLetter;
-
+use App\Models\Pendaftaran;
 use App\Repositories\PendaftaranRepository;
-
 use App\Services\ApplicationService;
 use App\Services\DocumentService;
-
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -35,7 +31,7 @@ class ApplicationController extends Controller
         /*
          * Applicant
          */
-        if (!$user->isAdmin()) {
+        if (! $user->isAdmin()) {
             $applications =
                 $this->applicationService
                     ->getUserApplications(
@@ -45,10 +41,9 @@ class ApplicationController extends Controller
             return response()->json([
                 'success' => true,
 
-                'data' =>
-                    PendaftaranResource::collection(
-                        $applications
-                    ),
+                'data' => PendaftaranResource::collection(
+                    $applications
+                ),
             ]);
         }
 
@@ -75,23 +70,18 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
 
-            'data' =>
-                PendaftaranResource::collection(
-                    $applications
-                ),
+            'data' => PendaftaranResource::collection(
+                $applications
+            ),
 
             'meta' => [
-                'current_page' =>
-                    $applications->currentPage(),
+            'current_page' => $applications->currentPage(),
 
-                'last_page' =>
-                    $applications->lastPage(),
+            'last_page' => $applications->lastPage(),
 
-                'per_page' =>
-                    $applications->perPage(),
+            'per_page' => $applications->perPage(),
 
-                'total' =>
-                    $applications->total(),
+            'total' => $applications->total(),
             ],
         ]);
     }
@@ -139,13 +129,11 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Pendaftaran berhasil diajukan.',
+            'message' => 'Pendaftaran berhasil diajukan.',
 
-            'data' =>
-                new PendaftaranDetailResource(
-                    $pendaftaran
-                ),
+            'data' => new PendaftaranDetailResource(
+                $pendaftaran
+            ),
         ], 201);
     }
 
@@ -165,12 +153,11 @@ class ApplicationController extends Controller
                     $id
                 );
 
-        if (!$pendaftaran) {
+        if (! $pendaftaran) {
             return response()->json([
                 'success' => false,
 
-                'message' =>
-                    'Pendaftaran tidak ditemukan.',
+                'message' => 'Pendaftaran tidak ditemukan.',
             ], 404);
         }
 
@@ -188,18 +175,16 @@ class ApplicationController extends Controller
             return response()->json([
                 'success' => false,
 
-                'message' =>
-                    'Akses ditolak.',
+                'message' => 'Akses ditolak.',
             ], 403);
         }
 
         return response()->json([
             'success' => true,
 
-            'data' =>
-                new PendaftaranDetailResource(
-                    $pendaftaran
-                ),
+            'data' => new PendaftaranDetailResource(
+                $pendaftaran
+            ),
         ]);
     }
 
@@ -220,6 +205,13 @@ class ApplicationController extends Controller
             Pendaftaran::findOrFail(
                 $id
             );
+
+        if ($pendaftaran->status === Pendaftaran::STATUS_SELESAI) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status PKL yang sudah selesai tidak dapat diubah melalui alur verifikasi pendaftaran.',
+            ], 422);
+        }
 
         $admin =
             $request->user();
@@ -290,17 +282,15 @@ class ApplicationController extends Controller
 
                 if ($letter) {
                     $letter->update([
-                        'signatory_name' =>
-                            $request->input(
-                                'signatory_name',
-                                $letter->signatory_name
-                            ),
+                        'signatory_name' => $request->input(
+                            'signatory_name',
+                            $letter->signatory_name
+                        ),
 
-                        'signatory_title' =>
-                            $request->input(
-                                'signatory_title',
-                                $letter->signatory_title
-                            ),
+                        'signatory_title' => $request->input(
+                            'signatory_title',
+                            $letter->signatory_title
+                        ),
                     ]);
                 }
             }
@@ -341,11 +331,9 @@ class ApplicationController extends Controller
          */
         else {
             $pendaftaran->update([
-                'status' =>
-                    $status,
+                'status' => $status,
 
-                'catatan_admin' =>
-                    $catatan,
+                'catatan_admin' => $catatan,
             ]);
 
             $result =
@@ -367,13 +355,11 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Status pendaftaran berhasil diperbarui.',
+            'message' => 'Status pendaftaran berhasil diperbarui.',
 
-            'data' =>
-                new PendaftaranDetailResource(
-                    $result
-                ),
+            'data' => new PendaftaranDetailResource(
+                $result
+            ),
         ]);
     }
 
@@ -399,8 +385,7 @@ class ApplicationController extends Controller
             return response()->json([
                 'success' => false,
 
-                'message' =>
-                    'Akses ditolak.',
+                'message' => 'Akses ditolak.',
             ], 403);
         }
 
@@ -451,13 +436,11 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Perbaikan pendaftaran berhasil dikirim ulang.',
+            'message' => 'Perbaikan pendaftaran berhasil dikirim ulang.',
 
-            'data' =>
-                new PendaftaranDetailResource(
-                    $result
-                ),
+            'data' => new PendaftaranDetailResource(
+                $result
+            ),
         ]);
     }
 
@@ -486,13 +469,12 @@ class ApplicationController extends Controller
         if (
             $pendaftaran->user_id !==
                 $user->id &&
-            !$user->isAdmin()
+            ! $user->isAdmin()
         ) {
             return response()->json([
                 'success' => false,
 
-                'message' =>
-                    'Akses ditolak.',
+                'message' => 'Akses ditolak.',
             ], 403);
         }
 
@@ -513,13 +495,11 @@ class ApplicationController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Pendaftaran berhasil dibatalkan.',
+            'message' => 'Pendaftaran berhasil dibatalkan.',
 
-            'data' =>
-                new PendaftaranDetailResource(
-                    $result
-                ),
+            'data' => new PendaftaranDetailResource(
+                $result
+            ),
         ]);
     }
 }

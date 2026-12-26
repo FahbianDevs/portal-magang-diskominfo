@@ -176,8 +176,11 @@ php artisan migrate:status       # status migration
 php artisan route:list            # daftar endpoint API
 php artisan test                  # menjalankan test
 php artisan queue:work            # memproses job antrean
+php artisan schedule:work         # menjalankan scheduler Laravel secara lokal
 php artisan optimize:clear        # membersihkan cache aplikasi
 ```
+
+Scheduler menjalankan cleanup data ditolak pukul 02:00 dan job penyelesaian PKL pukul 02:15. Job terjadwal memakai antrean Laravel; pada environment dengan `QUEUE_CONNECTION=database` atau driver antrean lain, jalankan `php artisan queue:work` bersamaan dengan scheduler. Di produksi, daftarkan scheduler Laravel setiap menit (`php artisan schedule:run`) sebagai cron/task scheduler dan provisioning queue worker sebagai proses terpisah.
 
 Export database untuk dibagikan atau dicadangkan:
 
@@ -185,6 +188,23 @@ Export database untuk dibagikan atau dicadangkan:
 cd d:\magang
 New-Item -ItemType Directory -Force database-backup
 pg_dump -h 127.0.0.1 -p 5432 -U postgres -d diskominfo_pkl --no-owner --format=plain --file="database-backup\diskominfo_pkl.sql"
+```
+
+Backup database dan seluruh file upload dengan skrip terpusat:
+
+```powershell
+cd d:\magang
+.\scripts\backup.ps1
+```
+
+Skrip membuat dump PostgreSQL atau salinan SQLite serta arsip `storage/app/public` dan `storage/app/private` dalam folder `database-backup`. Jalankan backup secara terjadwal dan simpan arsip di lokasi terpisah dari server aplikasi. Restore drill wajib dilakukan minimal sebelum rilis produksi dan setiap perubahan besar pada skema database:
+
+```powershell
+# Contoh restore PostgreSQL ke database kosong
+psql -h 127.0.0.1 -p 5432 -U postgres -d diskominfo_pkl_restore -f "database-backup\diskominfo-backup-YYYYMMDD-HHMMSS.sql"
+
+# Ekstrak storage backup ke lokasi staging, lalu verifikasi metadata dan file sebelum memindahnya
+Expand-Archive "database-backup\diskominfo-backup-YYYYMMDD-HHMMSS-storage.zip" -DestinationPath ".\storage-restore"
 ```
 
 Import kembali:
@@ -209,7 +229,10 @@ psql -h 127.0.0.1 -p 5432 -U postgres -d diskominfo_pkl -f "database-backup\disk
 
 1. **Autentikasi & OTP Email**: Registrasi dengan kode verifikasi OTP 6-digit (exp 15 menit).
 2. **Manajemen Kuota Realtime**: Proteksi _concurrency_ dengan `lockForUpdate()` & transaksi DB atomik.
-3. **Pengajuan PKL & Upload Dokumen**: Upload CV, Surat Motivasi, & Surat Rekomendasi (PDF/JPG/PNG maks 5MB).
+3. **Pengajuan PKL & Upload Dokumen**: Upload CV dan surat rekomendasi (PDF/JPG/PNG maks 5MB).
 4. **Verifikasi Admin & Riwayat Status**: Admin dapat menerima/menolak pendaftaran dilengkapi catatan & riwayat perubahan status.
 5. **Pembersihan Otomatis Data Rejected**: Job harian menghapus data pendaftaran ditolak yang berusia lebih dari 180 hari.
-6. **Notifikasi Realtime**: Panggilan WebSocket Socket.IO untuk pembaruan status dan kuota secara langsung.
+6. **Notifikasi Realtime Terbatas**: Socket.IO menyiarkan event tertentu seperti perubahan pengajuan, kuota, notifikasi, pengguna baru, dan jumlah pengguna online. Tidak semua data aplikasi realtime; REST API/database tetap menjadi sumber data utama dan klien yang reconnect perlu memuat ulang data.
+7. **Siklus Akhir PKL**: Peserta mengirim laporan akhir PDF (maks. 10 MB) untuk review atau admin menyelesaikan secara manual. Kebijakan otomatis berjalan sehari setelah tanggal selesai; kuota dilepas sesuai jumlah anggota dan admin dapat menerbitkan sertifikat privat untuk ketua atau seluruh kelompok.
+
+Status `diterima` tidak otomatis berarti selesai. Status `selesai` tercatat melalui proses yang disetujui; tanggal `tgl_selesai` hanya menjadi pemicu tanggal untuk job kebijakan otomatis, bukan transisi langsung pada hari tersebut. Rincian tersedia di [API.md](API.md) dan [TASKS.md](TASKS.md).

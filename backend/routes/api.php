@@ -1,57 +1,57 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ApplicationController;
-use App\Http\Controllers\Api\DivisionController;
-use App\Http\Controllers\Api\QuotaController;
-use App\Http\Controllers\Api\DocumentController;
-use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AcceptanceLetterController;
-use App\Http\Controllers\Api\ProgressDocumentationController;
-use App\Http\Controllers\Api\LandingPageController;
 use App\Http\Controllers\Api\ActivityLogController;
-
+use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\CompletionCertificateController;
+use App\Http\Controllers\Api\CompletionController;
+use App\Http\Controllers\Api\DivisionController;
+use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\LandingPageController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProgressDocumentationController;
+use App\Http\Controllers\Api\QuotaController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
 
     Route::post(
         'register',
         [AuthController::class, 'register']
-    );
+    )->middleware('throttle:10,1');
 
     Route::post(
         'login',
         [AuthController::class, 'login']
-    );
+    )->middleware('throttle:10,1');
 
     Route::post(
         'verify-otp',
         [AuthController::class, 'verifyOtp']
-    );
+    )->middleware('throttle:10,1');
 
     Route::post(
         'resend-otp',
         [AuthController::class, 'resendOtp']
-    );
+    )->middleware('throttle:5,1');
 
     Route::post(
         'forgot-password',
         [AuthController::class, 'forgotPassword']
-    );
+    )->middleware('throttle:5,1');
 
     Route::post(
         'verify-reset-otp',
         [AuthController::class, 'verifyResetOtp']
-    );
+    )->middleware('throttle:10,1');
 
     Route::post(
         'reset-password',
         [AuthController::class, 'resetPassword']
-    );
+    )->middleware('throttle:5,1');
 });
 
 Route::get(
@@ -114,6 +114,15 @@ Route::middleware('auth:sanctum')->group(function () {
         [ApplicationController::class, 'cancel']
     );
 
+    Route::post(
+        'applications/{id}/completion-requests',
+        [CompletionController::class, 'submit']
+    );
+
+    Route::get(
+        'applications/{id}/completion-certificate/download',
+        [CompletionCertificateController::class, 'download']
+    );
 
     // ======================================================================
     // ACCEPTANCE LETTER
@@ -124,7 +133,6 @@ Route::middleware('auth:sanctum')->group(function () {
         'applications/{id}/acceptance-letter/download',
         [AcceptanceLetterController::class, 'download']
     );
-
 
     // ======================================================================
     // PROGRESS DOCUMENTATION - APPLICANT
@@ -150,7 +158,6 @@ Route::middleware('auth:sanctum')->group(function () {
         [ProgressDocumentationController::class, 'destroy']
     );
 
-
     // ======================================================================
     // DOCUMENTS
     // ======================================================================
@@ -164,7 +171,6 @@ Route::middleware('auth:sanctum')->group(function () {
         'documents/{id}/download',
         [DocumentController::class, 'download']
     );
-
 
     // ======================================================================
     // NOTIFICATIONS
@@ -184,7 +190,6 @@ Route::middleware('auth:sanctum')->group(function () {
         'notifications/read-all',
         [NotificationController::class, 'markAllAsRead']
     );
-
 
     // ======================================================================
     // ADMIN ROUTES
@@ -206,7 +211,6 @@ Route::middleware('auth:sanctum')->group(function () {
             [DashboardController::class, 'charts']
         );
 
-
         // ==================================================================
         // APPLICATION MANAGEMENT
         // ==================================================================
@@ -216,6 +220,40 @@ Route::middleware('auth:sanctum')->group(function () {
             [ApplicationController::class, 'updateStatus']
         );
 
+        Route::get(
+            'admin/completion-settings',
+            [CompletionController::class, 'settings']
+        );
+
+        Route::put(
+            'admin/completion-settings',
+            [CompletionController::class, 'updateSettings']
+        );
+
+        Route::patch(
+            'applications/{id}/completion-policy',
+            [CompletionController::class, 'updateApplicationPolicy']
+        );
+
+        Route::patch(
+            'applications/{id}/completion',
+            [CompletionController::class, 'completeManually']
+        );
+
+        Route::patch(
+            'applications/{id}/completion-requests/{requestId}',
+            [CompletionController::class, 'review']
+        );
+
+        Route::get(
+            'applications/{id}/completion-requests/{requestId}/report',
+            [CompletionController::class, 'downloadReport']
+        );
+
+        Route::post(
+            'applications/{id}/completion-certificate',
+            [CompletionCertificateController::class, 'generate']
+        );
 
         // ==================================================================
         // DIVISION MANAGEMENT
@@ -241,7 +279,6 @@ Route::middleware('auth:sanctum')->group(function () {
             [DivisionController::class, 'destroy']
         );
 
-
         // ==================================================================
         // QUOTA MANAGEMENT
         // ==================================================================
@@ -255,7 +292,6 @@ Route::middleware('auth:sanctum')->group(function () {
             'quotas/{id}',
             [QuotaController::class, 'update']
         );
-
 
         // ==================================================================
         // USER MANAGEMENT
@@ -281,7 +317,6 @@ Route::middleware('auth:sanctum')->group(function () {
             [UserController::class, 'destroy']
         );
 
-
         // ==================================================================
         // ACCEPTANCE LETTER
         // ==================================================================
@@ -296,7 +331,6 @@ Route::middleware('auth:sanctum')->group(function () {
             [AcceptanceLetterController::class, 'show']
         );
 
-
         // ==================================================================
         // ADMIN PROGRESS DOCUMENTATION
         // ==================================================================
@@ -310,7 +344,6 @@ Route::middleware('auth:sanctum')->group(function () {
             'admin/progress/{id}/status',
             [ProgressDocumentationController::class, 'updateStatus']
         );
-
 
         // ==================================================================
         // LANDING PAGE CMS
@@ -341,7 +374,6 @@ Route::middleware('auth:sanctum')->group(function () {
             [LandingPageController::class, 'uploadImage']
         );
 
-
         // ==================================================================
         // ACTIVITY LOGS
         // ==================================================================
@@ -352,7 +384,6 @@ Route::middleware('auth:sanctum')->group(function () {
         );
     });
 });
-
 
 // ==========================================================================
 // SIGNED DOCUMENT PREVIEW

@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\LandingPageContent;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class LandingPageController extends Controller
@@ -98,7 +97,7 @@ class LandingPageController extends Controller
     {
         $fields = [
             'hero_title', 'hero_subtitle', 'about_title', 'about_content',
-            'announcement_title', 'announcement_content', 'features'
+            'announcement_title', 'announcement_content', 'features',
         ];
 
         foreach ($fields as $field) {
@@ -109,17 +108,22 @@ class LandingPageController extends Controller
                 }
                 LandingPageContent::updateOrCreate(
                     ['section_key' => $field],
-                    ['content' => $content, 'section_type' => 'text', 'is_active' => true, 'updated_by' => $request->user()->id]
+                    [
+                        'content' => $content,
+                        'section_type' => $field === 'features' ? 'json' : 'text',
+                        'is_active' => true,
+                        'updated_by' => $request->user()->id,
+                    ]
                 );
             }
         }
 
         if ($request->hasFile('hero_image_file')) {
             $file = $request->file('hero_image_file');
-            $filename = 'hero_' . Str::random(12) . '.' . strtolower($file->getClientOriginalExtension());
+            $filename = 'hero_'.Str::random(12).'.'.strtolower($file->getClientOriginalExtension());
             $path = $file->storeAs('landing_images', $filename, 'public');
-            $url = asset('storage/' . $path);
-            
+            $url = asset('storage/'.$path);
+
             LandingPageContent::updateOrCreate(
                 ['section_key' => 'hero_image'],
                 ['content' => $url, 'section_type' => 'image', 'is_active' => true, 'updated_by' => $request->user()->id]
@@ -140,7 +144,7 @@ class LandingPageController extends Controller
         $section = LandingPageContent::where('section_key', $key)->firstOrFail();
 
         $section->update([
-            'is_active' => !$section->is_active,
+            'is_active' => ! $section->is_active,
             'updated_by' => $request->user()->id,
         ]);
 
@@ -168,13 +172,13 @@ class LandingPageController extends Controller
         ]);
 
         $file = $request->file('image');
-        $filename = 'landing_' . Str::random(12) . '.' . strtolower($file->getClientOriginalExtension());
+        $filename = 'landing_'.Str::random(12).'.'.strtolower($file->getClientOriginalExtension());
         $path = $file->storeAs('landing_images', $filename, 'public');
 
         return response()->json([
             'success' => true,
             'message' => 'Gambar berhasil diunggah.',
-            'url' => asset('storage/' . $path),
+            'url' => asset('storage/'.$path),
             'path' => $path,
         ]);
     }

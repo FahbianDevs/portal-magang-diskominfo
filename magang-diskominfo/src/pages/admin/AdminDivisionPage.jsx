@@ -1,55 +1,44 @@
-import { useEffect, useState } from 'react'
-import api from '../../services/api'
-import { useToast } from '../../components/Toast'
-import { useSocket } from '../../hooks'
-import {
-  FolderKanban,
-  X,
-  AlertCircle,
-} from 'lucide-react'
+import { useEffect, useState } from "react";
+import api from "../../services/api";
+import { useToast } from "../../components/Toast";
+import { useSocket } from "../../hooks";
+import { FolderKanban, X, AlertCircle } from "lucide-react";
 
 export default function AdminDivisionPage() {
-  const { toast } = useToast()
-  const { subscribe } = useSocket()
+  const { toast } = useToast();
+  const { subscribe } = useSocket();
 
-  const [divisions, setDivisions] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [divisions, setDivisions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [showFormModal, setShowFormModal] = useState(false)
-  const [editingDivision, setEditingDivision] = useState(null)
+  const [showFormModal, setShowFormModal] = useState(false);
+  const [editingDivision, setEditingDivision] = useState(null);
 
   const [formData, setFormData] = useState({
-    nama_bidang: '',
-    deskripsi: '',
-    kuota_maksimal: '10',
+    nama_bidang: "",
+    deskripsi: "",
+    kuota_maksimal: "10",
     is_active: true,
-  })
+  });
 
-  const [submitting, setSubmitting] = useState(false)
+  const [submitting, setSubmitting] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState({
     open: false,
     bidang: null,
     loading: false,
-  })
+  });
 
   const normalizeDivision = (bidang) => {
-    const maxQuota = Number(
-      bidang?.kuota_maksimal ?? 0
-    )
+    const maxQuota = Number(bidang?.kuota_maksimal ?? 0);
 
-    const remainingQuota = Number(
-      bidang?.sisa_kuota ?? maxQuota
-    )
+    const remainingQuota = Number(bidang?.sisa_kuota ?? maxQuota);
 
     const usedQuota = Number(
       bidang?.terpakai ??
         bidang?.peserta_terpakai ??
-        Math.max(
-          0,
-          maxQuota - remainingQuota
-        )
-    )
+        Math.max(0, maxQuota - remainingQuota),
+    );
 
     return {
       ...bidang,
@@ -59,353 +48,276 @@ export default function AdminDivisionPage() {
       is_active: bidang?.is_active ?? true,
       is_available:
         bidang?.is_available ??
-        (
-          bidang?.is_active !== false &&
-          remainingQuota > 0
-        ),
-    }
-  }
+        (bidang?.is_active !== false && remainingQuota > 0),
+    };
+  };
 
   const fetchDivisions = async () => {
-    setLoading(true)
+    setLoading(true);
 
     try {
-      const res = await api.get(
-        '/divisions',
-        {
-          params: {
-            per_page: 100,
-          },
-        }
-      )
+      const res = await api.get("/divisions", {
+        params: {
+          per_page: 100,
+        },
+      });
 
-      const list = res.data?.data ?? []
+      const list = res.data?.data ?? [];
 
-      setDivisions(
-        Array.isArray(list)
-          ? list.map(normalizeDivision)
-          : []
-      )
+      setDivisions(Array.isArray(list) ? list.map(normalizeDivision) : []);
     } catch (err) {
-      setDivisions([])
+      setDivisions([]);
 
       toast(
-        err.response?.data?.message ||
-          'Gagal memuat daftar bidang magang.',
-        'error'
-      )
+        err.response?.data?.message || "Gagal memuat daftar bidang magang.",
+        "error",
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchDivisions()
-  }, [])
+    fetchDivisions();
+  }, []);
 
   useEffect(() => {
-    const unsubQuota = subscribe(
-      'quota:updated',
-      (updatedBidang) => {
-        if (!updatedBidang?.id) {
-          return
-        }
-
-        setDivisions((prev) =>
-          prev.map((bidang) => {
-            if (bidang.id !== updatedBidang.id) {
-              return bidang
-            }
-
-            return normalizeDivision({
-              ...bidang,
-              ...updatedBidang,
-            })
-          })
-        )
+    const unsubQuota = subscribe("quota:updated", (updatedBidang) => {
+      if (!updatedBidang?.id) {
+        return;
       }
-    )
 
-    const unsubBulk = subscribe(
-      'quota:bulk_updated',
-      (allBidang) => {
-        if (!Array.isArray(allBidang)) {
-          return
-        }
+      setDivisions((prev) =>
+        prev.map((bidang) => {
+          if (bidang.id !== updatedBidang.id) {
+            return bidang;
+          }
 
-        setDivisions((prev) =>
-          prev.map((bidang) => {
-            const updated = allBidang.find(
-              (item) =>
-                item.id === bidang.id
-            )
+          return normalizeDivision({
+            ...bidang,
+            ...updatedBidang,
+          });
+        }),
+      );
+    });
 
-            if (!updated) {
-              return bidang
-            }
-
-            return normalizeDivision({
-              ...bidang,
-              ...updated,
-            })
-          })
-        )
+    const unsubBulk = subscribe("quota:bulk_updated", (allBidang) => {
+      if (!Array.isArray(allBidang)) {
+        return;
       }
-    )
+
+      setDivisions((prev) =>
+        prev.map((bidang) => {
+          const updated = allBidang.find((item) => item.id === bidang.id);
+
+          if (!updated) {
+            return bidang;
+          }
+
+          return normalizeDivision({
+            ...bidang,
+            ...updated,
+          });
+        }),
+      );
+    });
 
     return () => {
-      if (typeof unsubQuota === 'function') {
-        unsubQuota()
+      if (typeof unsubQuota === "function") {
+        unsubQuota();
       }
 
-      if (typeof unsubBulk === 'function') {
-        unsubBulk()
+      if (typeof unsubBulk === "function") {
+        unsubBulk();
       }
-    }
-  }, [subscribe])
+    };
+  }, [subscribe]);
 
   const openCreateModal = () => {
-    setEditingDivision(null)
+    setEditingDivision(null);
 
     setFormData({
-      nama_bidang: '',
-      deskripsi: '',
-      kuota_maksimal: '10',
+      nama_bidang: "",
+      deskripsi: "",
+      kuota_maksimal: "10",
       is_active: true,
-    })
+    });
 
-    setShowFormModal(true)
-  }
+    setShowFormModal(true);
+  };
 
   const openEditModal = (bidang) => {
-    setEditingDivision(bidang)
+    setEditingDivision(bidang);
 
     setFormData({
-      nama_bidang: bidang.nama_bidang ?? '',
-      deskripsi: bidang.deskripsi ?? '',
-      kuota_maksimal: String(
-        bidang.kuota_maksimal ?? 10
-      ),
+      nama_bidang: bidang.nama_bidang ?? "",
+      deskripsi: bidang.deskripsi ?? "",
+      kuota_maksimal: String(bidang.kuota_maksimal ?? 10),
       is_active: bidang.is_active ?? true,
-    })
+    });
 
-    setShowFormModal(true)
-  }
+    setShowFormModal(true);
+  };
 
   const closeFormModal = () => {
     if (submitting) {
-      return
+      return;
     }
 
-    setShowFormModal(false)
-    setEditingDivision(null)
-  }
+    setShowFormModal(false);
+    setEditingDivision(null);
+  };
 
   const handleChange = (e) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = e.target
+    const { name, value, type, checked } = e.target;
 
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === 'checkbox'
-          ? checked
-          : value,
-    }))
-  }
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
 
   const handleSubmitForm = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    const namaBidang =
-      formData.nama_bidang.trim()
+    const namaBidang = formData.nama_bidang.trim();
 
-    const deskripsi =
-      formData.deskripsi.trim()
+    const deskripsi = formData.deskripsi.trim();
 
-    const maxQuota =
-      Number(formData.kuota_maksimal)
+    const maxQuota = Number(formData.kuota_maksimal);
 
     if (!namaBidang) {
-      toast(
-        'Nama bidang magang wajib diisi.',
-        'error'
-      )
+      toast("Nama bidang magang wajib diisi.", "error");
 
-      return
+      return;
     }
 
     if (
-      formData.kuota_maksimal === '' ||
+      formData.kuota_maksimal === "" ||
       !Number.isInteger(maxQuota) ||
       maxQuota < 1
     ) {
-      toast(
-        'Kuota maksimal minimal 1 orang.',
-        'error'
-      )
+      toast("Kuota maksimal minimal 1 orang.", "error");
 
-      return
+      return;
     }
 
     const payload = {
       nama_bidang: namaBidang,
       deskripsi,
       kuota_maksimal: maxQuota,
-      is_active: Boolean(
-        formData.is_active
-      ),
-    }
+      is_active: Boolean(formData.is_active),
+    };
 
-    setSubmitting(true)
+    setSubmitting(true);
 
     try {
       if (editingDivision) {
-        const res = await api.put(
-          `/divisions/${editingDivision.id}`,
-          payload
-        )
+        const res = await api.put(`/divisions/${editingDivision.id}`, payload);
 
-        const updated =
-          normalizeDivision(
-            res.data?.data ?? {
-              ...editingDivision,
-              ...payload,
-            }
-          )
+        const updated = normalizeDivision(
+          res.data?.data ?? {
+            ...editingDivision,
+            ...payload,
+          },
+        );
 
         setDivisions((prev) =>
           prev.map((bidang) =>
-            bidang.id === editingDivision.id
-              ? updated
-              : bidang
-          )
-        )
+            bidang.id === editingDivision.id ? updated : bidang,
+          ),
+        );
 
-        toast(
-          'Bidang magang berhasil diperbarui.',
-          'success'
-        )
+        toast("Bidang magang berhasil diperbarui.", "success");
       } else {
-        const res = await api.post(
-          '/divisions',
-          payload
-        )
+        const res = await api.post("/divisions", payload);
 
-        const created =
-          res.data?.data
+        const created = res.data?.data;
 
         if (created) {
-          setDivisions((prev) => [
-            ...prev,
-            normalizeDivision(created),
-          ])
+          setDivisions((prev) => [...prev, normalizeDivision(created)]);
         } else {
-          await fetchDivisions()
+          await fetchDivisions();
         }
 
-        toast(
-          'Bidang magang baru berhasil ditambahkan.',
-          'success'
-        )
+        toast("Bidang magang baru berhasil ditambahkan.", "success");
       }
 
-      setShowFormModal(false)
-      setEditingDivision(null)
+      setShowFormModal(false);
+      setEditingDivision(null);
     } catch (err) {
-      const errors =
-        err.response?.data?.errors
+      const errors = err.response?.data?.errors;
 
       const message =
         errors?.nama_bidang?.[0] ||
         errors?.kuota_maksimal?.[0] ||
         err.response?.data?.message ||
-        (
-          editingDivision
-            ? 'Gagal memperbarui bidang magang.'
-            : 'Gagal menambahkan bidang magang.'
-        )
+        (editingDivision
+          ? "Gagal memperbarui bidang magang."
+          : "Gagal menambahkan bidang magang.");
 
-      toast(
-        message,
-        'error'
-      )
+      toast(message, "error");
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const openDeleteModal = (bidang) => {
     setDeleteModal({
       open: true,
       bidang,
       loading: false,
-    })
-  }
+    });
+  };
 
   const closeDeleteModal = () => {
     if (deleteModal.loading) {
-      return
+      return;
     }
 
     setDeleteModal({
       open: false,
       bidang: null,
       loading: false,
-    })
-  }
+    });
+  };
 
   const confirmDelete = async () => {
-    const bidang = deleteModal.bidang
+    const bidang = deleteModal.bidang;
 
     if (!bidang) {
-      return
+      return;
     }
 
     setDeleteModal((prev) => ({
       ...prev,
       loading: true,
-    }))
+    }));
 
     try {
-      await api.delete(
-        `/divisions/${bidang.id}`
-      )
+      await api.delete(`/divisions/${bidang.id}`);
 
-      setDivisions((prev) =>
-        prev.filter(
-          (item) =>
-            item.id !== bidang.id
-        )
-      )
+      setDivisions((prev) => prev.filter((item) => item.id !== bidang.id));
 
-      toast(
-        'Bidang magang berhasil dihapus.',
-        'success'
-      )
+      toast("Bidang magang berhasil dihapus.", "success");
 
       setDeleteModal({
         open: false,
         bidang: null,
         loading: false,
-      })
+      });
     } catch (err) {
       toast(
-        err.response?.data?.message ||
-          'Bidang magang gagal dihapus.',
-        'error'
-      )
+        err.response?.data?.message || "Bidang magang gagal dihapus.",
+        "error",
+      );
 
       setDeleteModal((prev) => ({
         ...prev,
         loading: false,
-      }))
+      }));
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
@@ -422,9 +334,7 @@ export default function AdminDivisionPage() {
           className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-2 shadow-sm transition-all hover:shadow-md shrink-0"
         >
           <span>Tambah Bidang</span>
-          <span className="text-base leading-none font-normal">
-            +
-          </span>
+          <span className="text-base leading-none font-normal">+</span>
         </button>
       </div>
 
@@ -434,9 +344,7 @@ export default function AdminDivisionPage() {
             <div className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm text-slate-500 font-semibold text-sm">
               <div className="w-5 h-5 border-2 border-blue-600/30 border-t-blue-600 rounded-full animate-spin" />
 
-              <span>
-                Memuat daftar bidang magang...
-              </span>
+              <span>Memuat daftar bidang magang...</span>
             </div>
           </div>
         ) : divisions.length === 0 ? (
@@ -450,7 +358,8 @@ export default function AdminDivisionPage() {
             </p>
 
             <p className="text-xs text-slate-500 mt-1 mb-5">
-              Klik tombol Tambah Bidang di atas untuk menambahkan bidang magang baru.
+              Klik tombol Tambah Bidang di atas untuk menambahkan bidang magang
+              baru.
             </p>
 
             <button
@@ -458,36 +367,20 @@ export default function AdminDivisionPage() {
               onClick={openCreateModal}
               className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center gap-2"
             >
-              <span>
-                Tambah Bidang
-              </span>
+              <span>Tambah Bidang</span>
 
-              <span className="text-base leading-none">
-                +
-              </span>
+              <span className="text-base leading-none">+</span>
             </button>
           </div>
         ) : (
           divisions.map((bidang) => {
-            const maxQuota =
-              Number(
-                bidang.kuota_maksimal ?? 0
-              )
+            const maxQuota = Number(bidang.kuota_maksimal ?? 0);
 
-            const remainingQuota =
-              Number(
-                bidang.sisa_kuota ?? 0
-              )
+            const remainingQuota = Number(bidang.sisa_kuota ?? 0);
 
-            const usedQuota =
-              Number(
-                bidang.terpakai ??
-                  Math.max(
-                    0,
-                    maxQuota -
-                      remainingQuota
-                  )
-              )
+            const usedQuota = Number(
+              bidang.terpakai ?? Math.max(0, maxQuota - remainingQuota),
+            );
 
             return (
               <div
@@ -503,13 +396,11 @@ export default function AdminDivisionPage() {
                     <span
                       className={`px-2 py-1 rounded-full text-[10px] font-bold ${
                         bidang.is_active
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-500'
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-slate-100 text-slate-500"
                       }`}
                     >
-                      {bidang.is_active
-                        ? 'Aktif'
-                        : 'Nonaktif'}
+                      {bidang.is_active ? "Aktif" : "Nonaktif"}
                     </span>
                   </div>
 
@@ -537,9 +428,7 @@ export default function AdminDivisionPage() {
                 <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      openEditModal(bidang)
-                    }
+                    onClick={() => openEditModal(bidang)}
                     className="px-5 py-2 rounded-xl bg-blue-50/80 hover:bg-blue-100 text-blue-600 font-bold text-xs transition-colors"
                   >
                     Edit
@@ -547,16 +436,14 @@ export default function AdminDivisionPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      openDeleteModal(bidang)
-                    }
+                    onClick={() => openDeleteModal(bidang)}
                     className="px-5 py-2 rounded-xl bg-rose-50/80 hover:bg-rose-100 text-rose-600 font-bold text-xs transition-colors"
                   >
                     Hapus
                   </button>
                 </div>
               </div>
-            )
+            );
           })
         )}
       </div>
@@ -573,14 +460,14 @@ export default function AdminDivisionPage() {
                 <div>
                   <h3 className="font-extrabold text-base text-slate-900">
                     {editingDivision
-                      ? 'Edit Bidang Magang'
-                      : 'Tambah Bidang Magang Baru'}
+                      ? "Edit Bidang Magang"
+                      : "Tambah Bidang Magang Baru"}
                   </h3>
 
                   <p className="text-xs text-slate-500 font-medium">
                     {editingDivision
-                      ? 'Perbarui informasi dan kuota bidang magang'
-                      : 'Tambahkan divisi baru ke dalam penempatan PKL'}
+                      ? "Perbarui informasi dan kuota bidang magang"
+                      : "Tambahkan divisi baru ke dalam penempatan PKL"}
                   </p>
                 </div>
               </div>
@@ -595,19 +482,17 @@ export default function AdminDivisionPage() {
               </button>
             </div>
 
-            <form
-              onSubmit={handleSubmitForm}
-              className="p-6 space-y-5"
-            >
+            <form onSubmit={handleSubmitForm} className="p-6 space-y-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Nama Bidang Magang{' '}
-                  <span className="text-rose-500">
-                    *
-                  </span>
+                <label
+                  htmlFor="division-name"
+                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Nama Bidang Magang <span className="text-rose-500">*</span>
                 </label>
 
                 <input
+                  id="division-name"
                   type="text"
                   name="nama_bidang"
                   value={formData.nama_bidang}
@@ -620,11 +505,15 @@ export default function AdminDivisionPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="division-description"
+                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
                   Deskripsi Bidang
                 </label>
 
                 <textarea
+                  id="division-description"
                   name="deskripsi"
                   value={formData.deskripsi}
                   onChange={handleChange}
@@ -638,10 +527,8 @@ export default function AdminDivisionPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Kuota Maksimal (Orang){' '}
-                    <span className="text-rose-500">
-                      *
-                    </span>
+                    Kuota Maksimal (Orang){" "}
+                    <span className="text-rose-500">*</span>
                   </label>
 
                   <input
@@ -663,9 +550,7 @@ export default function AdminDivisionPage() {
                     <input
                       type="checkbox"
                       name="is_active"
-                      checked={
-                        formData.is_active
-                      }
+                      checked={formData.is_active}
                       onChange={handleChange}
                       disabled={submitting}
                       className="sr-only peer"
@@ -700,9 +585,7 @@ export default function AdminDivisionPage() {
                   )}
 
                   <span>
-                    {editingDivision
-                      ? 'Perbarui Bidang'
-                      : 'Simpan Bidang'}
+                    {editingDivision ? "Perbarui Bidang" : "Simpan Bidang"}
                   </span>
                 </button>
               </div>
@@ -732,7 +615,7 @@ export default function AdminDivisionPage() {
             </h3>
 
             <p className="text-xs text-slate-500 font-medium mb-6 leading-relaxed">
-              Apakah Anda yakin ingin menghapus bidang{' '}
+              Apakah Anda yakin ingin menghapus bidang{" "}
               <span className="font-bold text-slate-800">
                 &ldquo;
                 {deleteModal.bidang?.nama_bidang}
@@ -761,14 +644,12 @@ export default function AdminDivisionPage() {
                   <div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                 )}
 
-                <span>
-                  Hapus Sekarang
-                </span>
+                <span>Hapus Sekarang</span>
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
-  )
+  );
 }

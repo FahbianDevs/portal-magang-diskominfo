@@ -1,10 +1,14 @@
 <?php
+
+use App\Repositories\PendaftaranRepository;
+use Illuminate\Contracts\Console\Kernel;
+
 require 'vendor/autoload.php';
 $app = require_once 'bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+$kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 
-$repo = app(\App\Repositories\PendaftaranRepository::class);
+$repo = app(PendaftaranRepository::class);
 $results = $repo->paginate(15, ['status' => 'diterima']);
 
 foreach ($results as $r) {

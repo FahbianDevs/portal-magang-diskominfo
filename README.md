@@ -13,7 +13,7 @@ Proyek ini menggunakan arsitektur fullstack terintegrasi:
    - **Styling**: Tailwind CSS (Desain modern, glassmorphism, responsive, sesuai desain UI Figma)
    - **Fitur Utama**:
      - Beranda informatif (pilihan bidang, testimoni, FAQ)
-     - Dashboard Pemohon (3 menu: `PROFILE`, `DAFTAR`, `STATUS`) dengan form pengajuan PKL & upload dokumen (CV, Motivation Letter, Surat Pengantar)
+     - Dashboard Pemohon untuk profil, pengajuan, status, dokumen, surat balasan, dan dokumentasi progress
      - Dashboard Admin (manajemen pendaftar, seleksi dokumen, filter status)
 
 2. **Backend API (`/backend`)**
@@ -33,11 +33,22 @@ Diskominfo/
 ├── backend/               # Laravel REST API Server (Port 8000)
 ├── magang-diskominfo/     # React JSX + Tailwind CSS Frontend App (Port 5173)
 ├── socket-server/         # Realtime WebSocket Server
-├── docs/                  # Dokumentasi teknis tambahan
+├── markdown-docs/         # PRD dan dokumentasi tech stack
 ├── API.md                 # Spesifikasi endpoint REST API
+├── DESIGN.md              # Ringkasan design system
 ├── ERD.md                 # Entity Relationship Diagram (ERD) Database
 └── INSTALL.md             # Panduan instalasi dan deployment
 ```
+
+## Siklus PKL dan pembaruan data
+
+- Status pendaftaran mencakup `draft`, `menunggu_verifikasi`, `revisi`, `diterima`, `ditolak`, `dibatalkan`, dan `selesai`. `diterima` berarti peserta diterima, bukan otomatis lulus.
+- Penyelesaian dapat dilakukan admin secara manual, setelah review laporan akhir, atau otomatis sesuai kebijakan global/override aplikasi. Otomasi memproses aplikasi sehari setelah `tgl_selesai` melalui job terjadwal harian pukul 02:15.
+- Peserta dapat mengirim laporan akhir PDF maksimal 10 MB. Admin dapat memilih persyaratan laporan saat menyelesaikan manual. Sertifikat PDF privat dapat diterbitkan untuk ketua saja atau semua peserta kelompok.
+- Saat selesai, riwayat status disimpan, progress menjadi arsip read-only bagi pemohon, dan kuota dilepas sesuai total orang pada aplikasi (ketua + anggota).
+- Tidak semua data diperbarui realtime. Backend menyiarkan event Socket.IO terpilih; layar berlangganan dapat memuat ulang data. Database/API tetap menjadi sumber utama, dan reconnect tidak menjamin semua layar/perangkat otomatis diperbarui.
+
+Kebijakan dan backlog sinkronisasi realtime dicatat di [TASKS.md](TASKS.md). Ringkasan kebutuhan ada di [markdown-docs/PRD.md](markdown-docs/PRD.md), skema di [SCHEMA.md](SCHEMA.md), dan detail endpoint di [API.md](API.md).
 
 ---
 

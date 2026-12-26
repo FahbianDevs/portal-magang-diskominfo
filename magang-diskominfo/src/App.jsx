@@ -53,6 +53,9 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AdminDivisionPage from './pages/admin/AdminDivisionPage'
 import AdminProgressPage from './pages/admin/AdminProgressPage'
 import AdminLandingPageEditor from './pages/admin/AdminLandingPageEditor'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
+import AdminActivityLogPage from './pages/admin/AdminActivityLogPage'
+import AdminCompletionSettingsPage from './pages/admin/AdminCompletionSettingsPage'
 
 export default function App() {
   return (
@@ -83,7 +86,11 @@ export default function App() {
 
               <Route
                 path="/profile"
-                element={<ProfilePage />}
+                element={
+                  <ProfilePage
+                    defaultTab="profile"
+                  />
+                }
               />
 
               <Route
@@ -204,6 +211,27 @@ export default function App() {
                   element={
                     <AdminProgressPage />
                   }
+                />
+
+                {/* User */}
+                <Route
+                  path="users"
+                  element={
+                    <AdminUsersPage />
+                  }
+                />
+
+                {/* Activity Log */}
+                <Route
+                  path="activity-logs"
+                  element={
+                    <AdminActivityLogPage />
+                  }
+                />
+
+                <Route
+                  path="completion-settings"
+                  element={<AdminCompletionSettingsPage />}
                 />
 
                 {/* Landing Page Editor */}

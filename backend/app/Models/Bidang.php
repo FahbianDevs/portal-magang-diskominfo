@@ -61,7 +61,10 @@ class Bidang extends Model
 
     public function getQuotaPercentageAttribute(): float
     {
-        if ($this->kuota_maksimal === 0) return 0;
+        if ($this->kuota_maksimal === 0) {
+            return 0;
+        }
+
         return round(($this->getUsedQuotaAttribute() / $this->kuota_maksimal) * 100, 1);
     }
 }

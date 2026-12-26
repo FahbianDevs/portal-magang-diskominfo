@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateQuotaRequest;
 use App\Http\Resources\BidangResource;
 use App\Repositories\BidangRepository;
-use App\Services\QuotaService;
 use App\Services\ActivityLogService;
+use App\Services\QuotaService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class QuotaController extends Controller
 {
@@ -37,7 +36,7 @@ class QuotaController extends Controller
     {
         $bidang = $this->bidangRepository->findById($id);
 
-        if (!$bidang) {
+        if (! $bidang) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bidang tidak ditemukan.',

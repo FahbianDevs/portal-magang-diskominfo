@@ -17,6 +17,7 @@ const publicRoutes = [
   '/daftar',
   '/verify-otp',
   '/lupa-kata-sandi',
+  '/verifikasi-reset-otp',
   '/reset-password',
 ]
 

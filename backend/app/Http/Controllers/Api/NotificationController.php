@@ -29,7 +29,7 @@ class NotificationController extends Controller
     {
         $notification = $this->notificationRepository->findById($id);
 
-        if (!$notification || $notification->user_id !== $request->user()->id) {
+        if (! $notification || $notification->user_id !== $request->user()->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Notifikasi tidak ditemukan.',

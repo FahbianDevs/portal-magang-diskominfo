@@ -126,7 +126,7 @@ export function BidangInfoCard({ selectedBidang }) {
 }
 
 export function StatusBadge({ status }) {
-  if (status === 'menunggu') {
+  if (status === 'menunggu_verifikasi' || status === 'menunggu') {
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200/80 text-blue-700 font-semibold text-xs bg-blue-50/80">
         <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
@@ -139,6 +139,14 @@ export function StatusBadge({ status }) {
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-200/80 text-emerald-700 font-semibold text-xs bg-emerald-50/80">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
         Diterima Magang
+      </span>
+    )
+  }
+  if (status === 'selesai') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200/80 text-blue-700 font-semibold text-xs bg-blue-50/80">
+        <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+        Selesai PKL
       </span>
     )
   }

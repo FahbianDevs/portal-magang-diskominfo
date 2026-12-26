@@ -14,12 +14,30 @@ class PendaftaranRepository
 
     public function findById(int $id): ?Pendaftaran
     {
-        return $this->model->with(['user.profile', 'bidang', 'documents', 'riwayat.changedByUser', 'members', 'acceptanceLetter'])->find($id);
+        return $this->model->with([
+            'user.profile',
+            'bidang',
+            'documents',
+            'riwayat.changedByUser',
+            'members',
+            'acceptanceLetter',
+            'latestCompletionRequest',
+            'completionCertificate',
+        ])->find($id);
     }
 
     public function findByUser(int $userId): Collection
     {
-        return $this->model->with(['user.profile', 'bidang', 'documents', 'riwayat', 'members', 'acceptanceLetter'])
+        return $this->model->with([
+            'user.profile',
+            'bidang',
+            'documents',
+            'riwayat',
+            'members',
+            'acceptanceLetter',
+            'latestCompletionRequest',
+            'completionCertificate',
+        ])
             ->forUser($userId)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -33,6 +51,7 @@ class PendaftaranRepository
     public function update(Pendaftaran $pendaftaran, array $data): Pendaftaran
     {
         $pendaftaran->update($data);
+
         return $pendaftaran->fresh();
     }
 
@@ -43,7 +62,14 @@ class PendaftaranRepository
 
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
-        $query = $this->model->with(['user.profile', 'bidang', 'members', 'acceptanceLetter']);
+        $query = $this->model->with([
+            'user.profile',
+            'bidang',
+            'members',
+            'acceptanceLetter',
+            'latestCompletionRequest',
+            'completionCertificate',
+        ]);
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -57,10 +83,10 @@ class PendaftaranRepository
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_registrasi', 'LIKE', "%{$search}%")
-                  ->orWhereHas('user.profile', function ($pq) use ($search) {
-                      $pq->where('nama_lengkap', 'LIKE', "%{$search}%")
-                         ->orWhere('institusi', 'LIKE', "%{$search}%");
-                  });
+                    ->orWhereHas('user.profile', function ($pq) use ($search) {
+                        $pq->where('nama_lengkap', 'LIKE', "%{$search}%")
+                            ->orWhere('institusi', 'LIKE', "%{$search}%");
+                    });
             });
         }
 
@@ -76,6 +102,7 @@ class PendaftaranRepository
             ->whereNotIn('status', [
                 Pendaftaran::STATUS_DITOLAK,
                 Pendaftaran::STATUS_DIBATALKAN,
+                Pendaftaran::STATUS_SELESAI,
             ])
             ->exists();
     }
@@ -95,6 +122,7 @@ class PendaftaranRepository
             'draft' => $counts[Pendaftaran::STATUS_DRAFT] ?? 0,
             'revisi' => $counts[Pendaftaran::STATUS_REVISI] ?? 0,
             'dibatalkan' => $counts[Pendaftaran::STATUS_DIBATALKAN] ?? 0,
+            'selesai' => $counts[Pendaftaran::STATUS_SELESAI] ?? 0,
         ];
     }
 
@@ -114,7 +142,7 @@ class PendaftaranRepository
             ->with('bidang:id,nama_bidang')
             ->groupBy('bidang_id')
             ->get()
-            ->map(fn($item) => [
+            ->map(fn ($item) => [
                 'bidang' => $item->bidang->nama_bidang,
                 'total' => $item->total,
             ])

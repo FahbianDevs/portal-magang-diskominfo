@@ -1,5 +1,7 @@
 <?php
+
 namespace App\Http\Resources;
+
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
@@ -19,7 +21,7 @@ class UserResource extends JsonResource
                     'jurusan' => $this->profile->jurusan,
                     'alamat' => $this->profile->alamat,
                     'no_whatsapp' => $this->profile->no_whatsapp,
-                    'foto_profil' => $this->profile->foto_profil ? url('storage/' . $this->profile->foto_profil) : null,
+                    'foto_profil' => $this->profile->foto_profil ? url('storage/'.$this->profile->foto_profil) : null,
                 ];
             }),
             'created_at' => $this->created_at?->toISOString(),

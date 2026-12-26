@@ -54,6 +54,7 @@ class LandingPageContent extends Model
         if ($this->section_type === 'json') {
             return json_decode($this->content, true);
         }
+
         return $this->content;
     }
 }

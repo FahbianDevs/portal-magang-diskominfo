@@ -32,10 +32,19 @@ import {
 } from 'lucide-react'
 import api from '../../services/api'
 import { useSocket } from '../../hooks'
+import AdminCompletionPanel from './AdminCompletionPanel'
 
 /* ── COMPONENT REUSABLE: STATUS BADGE ─────────────────────────── */
 function AdminStatusBadge({ status }) {
-  const s = (status || 'menunggu').toLowerCase()
+  const s = (status || 'menunggu_verifikasi').toLowerCase()
+  if (s === 'selesai') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 text-xs font-bold">
+        <CheckCircle2 size={13} className="text-blue-600" />
+        <span>Selesai PKL</span>
+      </span>
+    )
+  }
   if (s === 'diterima' || s === 'approved') {
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-bold">
@@ -168,6 +177,7 @@ export default function AdminDashboard() {
     menunggu: 0,
     diterima: 0,
     ditolak: 0,
+    selesai: 0,
   })
   const [applications, setApplications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -214,16 +224,22 @@ export default function AdminDashboard() {
             total: appStats.total,
             menunggu: appStats.menunggu_verifikasi,
             diterima: appStats.diterima,
-            ditolak: appStats.ditolak
+            ditolak: appStats.ditolak,
+            selesai: appStats.selesai || 0,
           })
         }
       } catch (err) {
         // Fallback hitung manual jika endpoint gagal (misal untuk user biasa)
         setStats({
           total: data.length,
-          menunggu: data.filter((i) => !i.status || i.status.toLowerCase() === 'menunggu').length,
+          menunggu: data.filter((i) =>
+            !i.status ||
+            i.status.toLowerCase() === 'menunggu_verifikasi' ||
+            i.status.toLowerCase() === 'menunggu'
+          ).length,
           diterima: data.filter((i) => i.status && (i.status.toLowerCase() === 'diterima' || i.status.toLowerCase() === 'approved')).length,
           ditolak: data.filter((i) => i.status && (i.status.toLowerCase() === 'ditolak' || i.status.toLowerCase() === 'rejected')).length,
+          selesai: data.filter((i) => i.status === 'selesai').length,
         })
       }
 
@@ -288,6 +304,12 @@ export default function AdminDashboard() {
       toast('Gagal memuat detail pengajuan & dokumen.', 'error')
       setDetailModal({ open: false, loading: false, data: null })
     }
+  }
+
+  const refreshDetail = async () => {
+    const applicationId = detailModal.data?.id
+    await fetchApplications()
+    if (applicationId) await openDetailModal(applicationId)
   }
 
   const handlePreviewDoc = async (docId, mimeType) => {
@@ -400,7 +422,7 @@ export default function AdminDashboard() {
 
 
       {/* ── STATS CARDS (CLEAN MINIMALIST SAAS CARDS) ────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
         <AdminStatCard
           title="Total Pengajuan"
           count={stats.total}
@@ -437,6 +459,15 @@ export default function AdminDashboard() {
           tagColorClass="text-rose-600"
           iconColorClass="bg-rose-50/80 text-rose-600 border border-rose-100/80"
         />
+        <AdminStatCard
+          title="PKL Selesai"
+          count={stats.selesai}
+          subtitle="Slot kuota sudah dilepas"
+          tagText="Selesai"
+          icon={Award}
+          tagColorClass="text-blue-600"
+          iconColorClass="bg-blue-50/80 text-blue-600 border border-blue-100/80"
+        />
       </div>
 
       {/* ── TABLE CONTAINER ────────────────────────────────────── */}
@@ -447,9 +478,10 @@ export default function AdminDashboard() {
           <div className="flex items-center p-1 rounded-xl bg-slate-100/80 border border-slate-200/60">
             {[
               { label: 'Semua', value: 'semua' },
-              { label: 'Menunggu', value: 'menunggu' },
+              { label: 'Menunggu', value: 'menunggu_verifikasi' },
               { label: 'Diterima', value: 'diterima' },
               { label: 'Ditolak', value: 'ditolak' },
+              { label: 'Selesai', value: 'selesai' },
             ].map((f) => (
               <button
                 key={f.value}
@@ -781,7 +813,7 @@ export default function AdminDashboard() {
                   </div>
 
                   {/* SURAT BALASAN DISKOMINFO (JIKA DITERIMA) */}
-                  {detailModal.data.status === 'diterima' && (
+                  {['diterima', 'selesai'].includes(detailModal.data.status) && (
                     <div className="p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-3.5">
                         <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -870,6 +902,11 @@ export default function AdminDashboard() {
                       </p>
                     </div>
                   )}
+
+                  <AdminCompletionPanel
+                    application={detailModal.data}
+                    onRefresh={refreshDetail}
+                  />
                 </>
               )}
             </div>
@@ -881,6 +918,8 @@ export default function AdminDashboard() {
                   Verifikasi status pendaftaran langsung dari modal ini:
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  {detailModal.data.status !== 'selesai' && (
+                    <>
                   <button
                     type="button"
                     onClick={() => {
@@ -917,6 +956,8 @@ export default function AdminDashboard() {
                     <X size={14} />
                     <span>Tolak</span>
                   </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() =>

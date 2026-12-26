@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\VerifyOtpRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AuthService;
-
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -36,8 +35,7 @@ class AuthController extends Controller
         $response = [
             'success' => true,
             'message' => $result['message'],
-            'requires_otp' =>
-                $result['requires_otp'] ?? true,
+            'requires_otp' => $result['requires_otp'] ?? true,
             'data' => new UserResource(
                 $result['user']
             ),
@@ -46,7 +44,7 @@ class AuthController extends Controller
         /*
          * Development only.
          */
-        if (!empty($result['otp_code'])) {
+        if (! empty($result['otp_code'])) {
             $response['otp_code'] =
                 $result['otp_code'];
         }
@@ -133,35 +131,25 @@ class AuthController extends Controller
         $user = $request->user();
 
         $request->validate([
-            'nama_lengkap' =>
-                'nullable|string|max:255',
+            'nama_lengkap' => 'nullable|string|max:255',
 
-            'no_whatsapp' =>
-                'nullable|string|max:50',
+            'no_whatsapp' => 'nullable|string|max:50',
 
-            'no_telephone' =>
-                'nullable|string|max:50',
+            'no_telephone' => 'nullable|string|max:50',
 
-            'institusi' =>
-                'nullable|string|max:255',
+            'institusi' => 'nullable|string|max:255',
 
-            'asal_instansi' =>
-                'nullable|string|max:255',
+            'asal_instansi' => 'nullable|string|max:255',
 
-            'jurusan' =>
-                'nullable|string|max:255',
+            'jurusan' => 'nullable|string|max:255',
 
-            'nik_nisn_nim' =>
-                'nullable|string|max:100',
+            'nik_nisn_nim' => 'nullable|string|max:100',
 
-            'alamat' =>
-                'nullable|string',
+            'alamat' => 'nullable|string',
 
-            'password' =>
-                'nullable|string|min:8',
+            'password' => 'nullable|string|min:8',
 
-            'foto_profil' =>
-                'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'foto_profil' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
 
         $profileData = [];
@@ -177,7 +165,7 @@ class AuthController extends Controller
         }
 
         if ($request->filled('no_telephone')) {
-            $profileData['no_whatsapp'] =
+            $profileData['no_telephone'] =
                 $request->input('no_telephone');
         }
 
@@ -224,7 +212,7 @@ class AuthController extends Controller
         /*
          * Simpan data profile.
          */
-        if (!empty($profileData)) {
+        if (! empty($profileData)) {
             $user
                 ->profile()
                 ->updateOrCreate(
@@ -248,8 +236,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Profil berhasil diperbarui.',
+            'message' => 'Profil berhasil diperbarui.',
 
             'data' => new UserResource(
                 $user
@@ -276,17 +263,14 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                $result['message'],
+            'message' => $result['message'],
 
             'data' => [
-                'user' =>
-                    new UserResource(
-                        $result['user']
-                    ),
+                'user' => new UserResource(
+                    $result['user']
+                ),
 
-                'token' =>
-                    $result['token'],
+                'token' => $result['token'],
             ],
         ]);
     }
@@ -318,11 +302,10 @@ class AuthController extends Controller
             [$email]
         )->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' =>
-                    'User tidak ditemukan.',
+                'message' => 'User tidak ditemukan.',
             ], 404);
         }
 
@@ -332,8 +315,7 @@ class AuthController extends Controller
 
         $response = [
             'success' => true,
-            'message' =>
-                'Kode OTP baru telah dikirim.',
+            'message' => 'Kode OTP baru telah dikirim.',
         ];
 
         /*
@@ -387,24 +369,21 @@ class AuthController extends Controller
             return response()->json([
                 'success' => true,
 
-                'message' =>
-                    'Jika e-mail terdaftar, kode OTP reset kata sandi telah dikirim.',
+                'message' => 'Jika e-mail terdaftar, kode OTP reset kata sandi telah dikirim.',
             ]);
         } catch (\Throwable $e) {
             Log::error(
                 'Pengiriman OTP reset password gagal.',
                 [
                     'email' => $email,
-                    'error' =>
-                        $e->getMessage(),
+                    'error' => $e->getMessage(),
                 ]
             );
 
             return response()->json([
                 'success' => false,
 
-                'message' =>
-                    'Kode OTP belum dapat dikirim. Silakan coba kembali.',
+                'message' => 'Kode OTP belum dapat dikirim. Silakan coba kembali.',
             ], 500);
         }
     }
@@ -466,8 +445,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Kode OTP berhasil diverifikasi.',
+            'message' => 'Kode OTP berhasil diverifikasi.',
         ]);
     }
 
@@ -532,8 +510,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
 
-            'message' =>
-                'Kata sandi berhasil diubah. Silakan masuk menggunakan kata sandi baru.',
+            'message' => 'Kata sandi berhasil diubah. Silakan masuk menggunakan kata sandi baru.',
         ]);
     }
 }

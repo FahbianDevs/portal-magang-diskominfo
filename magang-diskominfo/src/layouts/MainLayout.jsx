@@ -470,7 +470,7 @@ export default function MainLayout() {
           <div className="border-t border-white/10 my-6"></div>
 
           {/* Footer Bottom */}
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+          <div id="kebijakan-privasi" className="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
 
             <p>
               &copy; {new Date().getFullYear()} Dinas Komunikasi
@@ -481,7 +481,7 @@ export default function MainLayout() {
             <div className="flex items-center gap-4">
 
               <a
-                href="#"
+                href="#kebijakan-privasi"
                 className="hover:text-white transition-colors"
               >
                 Kebijakan Privasi
@@ -492,8 +492,9 @@ export default function MainLayout() {
               </span>
 
               <a
-                href="#"
+                href="#syarat-ketentuan"
                 className="hover:text-white transition-colors"
+                id="syarat-ketentuan"
               >
                 Syarat & Ketentuan
               </a>

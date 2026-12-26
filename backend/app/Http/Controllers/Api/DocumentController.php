@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UploadDocumentRequest;
 use App\Models\ApplicationDocument;
 use App\Services\DocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Http\Requests\UploadDocumentRequest;
 
 class DocumentController extends Controller
 {
@@ -56,11 +56,12 @@ class DocumentController extends Controller
     public function preview(int $id, Request $request)
     {
         // Validate signed URL
-        if (!$request->hasValidSignature()) {
+        if (! $request->hasValidSignature()) {
             abort(403, 'Link tidak valid atau sudah kadaluarsa.');
         }
 
         $document = ApplicationDocument::findOrFail($id);
+
         return $this->documentService->download($document);
     }
 }

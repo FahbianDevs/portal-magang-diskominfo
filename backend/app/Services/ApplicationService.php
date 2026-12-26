@@ -2,22 +2,18 @@
 
 namespace App\Services;
 
+use App\Jobs\SendEmailJob;
+use App\Mail\ApplicationAcceptedMail;
+use App\Mail\ApplicationRejectedMail;
+use App\Mail\ApplicationSubmittedMail;
+use App\Models\AcceptanceLetter;
 use App\Models\Pendaftaran;
 use App\Models\PendaftaranRiwayat;
 use App\Models\RegistrationMember;
-use App\Models\AcceptanceLetter;
 use App\Models\User;
-
-use App\Repositories\PendaftaranRepository;
 use App\Repositories\BidangRepository;
 use App\Repositories\DocumentRepository;
-
-use App\Jobs\SendEmailJob;
-
-use App\Mail\ApplicationSubmittedMail;
-use App\Mail\ApplicationAcceptedMail;
-use App\Mail\ApplicationRejectedMail;
-
+use App\Repositories\PendaftaranRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -62,7 +58,7 @@ class ApplicationService
         $members =
             $data['members'] ?? [];
 
-        if (!is_array($members)) {
+        if (! is_array($members)) {
             $members = [];
         }
 
@@ -88,7 +84,7 @@ class ApplicationService
         /*
          * Individual selalu satu orang.
          */
-        if (!$pendaftaran->isGroup()) {
+        if (! $pendaftaran->isGroup()) {
             return 1;
         }
 
@@ -124,7 +120,7 @@ class ApplicationService
         $bidang,
         int $requiredSlots
     ): void {
-        if (!$bidang) {
+        if (! $bidang) {
             throw ValidationException::withMessages([
                 'bidang_id' => [
                     'Bidang tidak ditemukan.',
@@ -209,30 +205,22 @@ class ApplicationService
                 $pendaftaran =
                     $this->pendaftaranRepository
                         ->create([
-                            'user_id' =>
-                                $user->id,
+                            'user_id' => $user->id,
 
-                            'bidang_id' =>
-                                $data['bidang_id'],
+                            'bidang_id' => $data['bidang_id'],
 
-                            'nomor_registrasi' =>
-                                Pendaftaran::generateRegistrationNumber(),
+                            'nomor_registrasi' => Pendaftaran::generateRegistrationNumber(),
 
-                            'tgl_mulai' =>
-                                $data['tgl_mulai'],
+                            'tgl_mulai' => $data['tgl_mulai'],
 
-                            'tgl_selesai' =>
-                                $data['tgl_selesai'],
+                            'tgl_selesai' => $data['tgl_selesai'],
 
-                            'status' =>
-                                Pendaftaran::STATUS_MENUNGGU,
+                            'status' => Pendaftaran::STATUS_MENUNGGU,
 
-                            'registration_type' =>
-                                $data['registration_type']
+                            'registration_type' => $data['registration_type']
                                     ?? 'individual',
 
-                            'group_name' =>
-                                $data['group_name']
+                            'group_name' => $data['group_name']
                                     ?? null,
                         ]);
 
@@ -245,68 +233,53 @@ class ApplicationService
                      * Ketua kelompok.
                      */
                     RegistrationMember::create([
-                        'pendaftaran_id' =>
-                            $pendaftaran->id,
+                        'pendaftaran_id' => $pendaftaran->id,
 
-                        'name' =>
-                            $data['nama_lengkap']
+                        'name' => $data['nama_lengkap']
                                 ?? $user->profile?->nama_lengkap
                                 ?? $user->email,
 
-                        'nim' =>
-                            $data['nik_nisn_nim']
+                        'nim' => $data['nik_nisn_nim']
                                 ?? $user->profile?->nik_nisn_nim
                                 ?? '-',
 
-                        'email' =>
-                            $user->email,
+                        'email' => $user->email,
 
-                        'phone' =>
-                            $data['no_whatsapp']
+                        'phone' => $data['no_whatsapp']
                                 ?? $data['no_telephone']
                                 ?? $user->profile?->no_whatsapp,
 
-                        'study_program' =>
-                            $data['jurusan']
+                        'study_program' => $data['jurusan']
                                 ?? $user->profile?->jurusan,
 
-                        'role' =>
-                            RegistrationMember::ROLE_LEADER,
+                        'role' => RegistrationMember::ROLE_LEADER,
                     ]);
 
                     /*
                      * Anggota lainnya.
                      */
                     foreach (
-                        $data['members'] ?? []
-                        as $member
+                        $data['members'] ?? [] as $member
                     ) {
                         RegistrationMember::create([
-                            'pendaftaran_id' =>
-                                $pendaftaran->id,
+                            'pendaftaran_id' => $pendaftaran->id,
 
-                            'name' =>
-                                $member['name']
+                            'name' => $member['name']
                                     ?? '',
 
-                            'nim' =>
-                                $member['nim']
+                            'nim' => $member['nim']
                                     ?? '',
 
-                            'email' =>
-                                $member['email']
+                            'email' => $member['email']
                                     ?? null,
 
-                            'phone' =>
-                                $member['phone']
+                            'phone' => $member['phone']
                                     ?? null,
 
-                            'study_program' =>
-                                $member['study_program']
+                            'study_program' => $member['study_program']
                                     ?? null,
 
-                            'role' =>
-                                RegistrationMember::ROLE_MEMBER,
+                            'role' => RegistrationMember::ROLE_MEMBER,
                         ]);
                     }
                 }
@@ -316,53 +289,52 @@ class ApplicationService
                  */
                 $profileData = [];
 
-                if (!empty($data['nama_lengkap'])) {
+                if (! empty($data['nama_lengkap'])) {
                     $profileData['nama_lengkap'] =
                         $data['nama_lengkap'];
                 }
 
-                if (!empty($data['no_telephone'])) {
+                if (! empty($data['no_telephone'])) {
                     $profileData['no_whatsapp'] =
                         $data['no_telephone'];
                 }
 
-                if (!empty($data['no_whatsapp'])) {
+                if (! empty($data['no_whatsapp'])) {
                     $profileData['no_whatsapp'] =
                         $data['no_whatsapp'];
                 }
 
-                if (!empty($data['asal_instansi'])) {
+                if (! empty($data['asal_instansi'])) {
                     $profileData['institusi'] =
                         $data['asal_instansi'];
                 }
 
-                if (!empty($data['institusi'])) {
+                if (! empty($data['institusi'])) {
                     $profileData['institusi'] =
                         $data['institusi'];
                 }
 
-                if (!empty($data['jurusan'])) {
+                if (! empty($data['jurusan'])) {
                     $profileData['jurusan'] =
                         $data['jurusan'];
                 }
 
-                if (!empty($data['nik_nisn_nim'])) {
+                if (! empty($data['nik_nisn_nim'])) {
                     $profileData['nik_nisn_nim'] =
                         $data['nik_nisn_nim'];
                 }
 
-                if (!empty($data['alamat'])) {
+                if (! empty($data['alamat'])) {
                     $profileData['alamat'] =
                         $data['alamat'];
                 }
 
-                if (!empty($profileData)) {
+                if (! empty($profileData)) {
                     $user
                         ->profile()
                         ->updateOrCreate(
                             [
-                                'user_id' =>
-                                    $user->id,
+                                'user_id' => $user->id,
                             ],
                             $profileData
                         );
@@ -372,23 +344,17 @@ class ApplicationService
                  * Riwayat.
                  */
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        null,
+                    'status_sebelumnya' => null,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_MENUNGGU,
+                    'status_baru' => Pendaftaran::STATUS_MENUNGGU,
 
-                    'catatan' =>
-                        'Pendaftaran diajukan',
+                    'catatan' => 'Pendaftaran diajukan',
 
-                    'changed_by' =>
-                        $user->id,
+                    'changed_by' => $user->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 /*
@@ -502,11 +468,9 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'status' =>
-                                    Pendaftaran::STATUS_DITERIMA,
+                                'status' => Pendaftaran::STATUS_DITERIMA,
 
-                                'catatan_admin' =>
-                                    $notes,
+                                'catatan_admin' => $notes,
                             ]
                         );
 
@@ -514,24 +478,18 @@ class ApplicationService
                  * Riwayat.
                  */
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $previousStatus,
+                    'status_sebelumnya' => $previousStatus,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_DITERIMA,
+                    'status_baru' => Pendaftaran::STATUS_DITERIMA,
 
-                    'catatan' =>
-                        $notes
+                    'catatan' => $notes
                             ?? "Pendaftaran diterima ({$participantCount} peserta)",
 
-                    'changed_by' =>
-                        $admin?->id,
+                    'changed_by' => $admin?->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 /*
@@ -545,21 +503,16 @@ class ApplicationService
                 } catch (\Throwable $e) {
                     AcceptanceLetter::firstOrCreate(
                         [
-                            'pendaftaran_id' =>
-                                $pendaftaran->id,
+                            'pendaftaran_id' => $pendaftaran->id,
                         ],
                         [
-                            'nomor_surat' =>
-                                AcceptanceLetter::generateLetterNumber(),
+                            'nomor_surat' => AcceptanceLetter::generateLetterNumber(),
 
-                            'signatory_name' =>
-                                'Kepala Dinas Komunikasi dan Informatika',
+                            'signatory_name' => 'Kepala Dinas Komunikasi dan Informatika',
 
-                            'signatory_title' =>
-                                'Kepala Dinas',
+                            'signatory_title' => 'Kepala Dinas',
 
-                            'generated_at' =>
-                                now(),
+                            'generated_at' => now(),
                         ]
                     );
                 }
@@ -678,33 +631,25 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'status' =>
-                                    Pendaftaran::STATUS_DITOLAK,
+                                'status' => Pendaftaran::STATUS_DITOLAK,
 
-                                'catatan_admin' =>
-                                    $notes,
+                                'catatan_admin' => $notes,
                             ]
                         );
 
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $previousStatus,
+                    'status_sebelumnya' => $previousStatus,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_DITOLAK,
+                    'status_baru' => Pendaftaran::STATUS_DITOLAK,
 
-                    'catatan' =>
-                        $notes
+                    'catatan' => $notes
                             ?? 'Pendaftaran ditolak',
 
-                    'changed_by' =>
-                        $admin?->id,
+                    'changed_by' => $admin?->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 $user =
@@ -804,33 +749,25 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'status' =>
-                                    Pendaftaran::STATUS_REVISI,
+                                'status' => Pendaftaran::STATUS_REVISI,
 
-                                'catatan_admin' =>
-                                    $notes,
+                                'catatan_admin' => $notes,
                             ]
                         );
 
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $previousStatus,
+                    'status_sebelumnya' => $previousStatus,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_REVISI,
+                    'status_baru' => Pendaftaran::STATUS_REVISI,
 
-                    'catatan' =>
-                        $notes
+                    'catatan' => $notes
                             ?? 'Permintaan revisi dokumen',
 
-                    'changed_by' =>
-                        $admin?->id,
+                    'changed_by' => $admin?->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 $this->notificationService
@@ -928,41 +865,30 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'bidang_id' =>
-                                    $data['bidang_id'],
+                                'bidang_id' => $data['bidang_id'],
 
-                                'tgl_mulai' =>
-                                    $data['tgl_mulai'],
+                                'tgl_mulai' => $data['tgl_mulai'],
 
-                                'tgl_selesai' =>
-                                    $data['tgl_selesai'],
+                                'tgl_selesai' => $data['tgl_selesai'],
 
-                                'status' =>
-                                    Pendaftaran::STATUS_MENUNGGU,
+                                'status' => Pendaftaran::STATUS_MENUNGGU,
 
-                                'catatan_admin' =>
-                                    null,
+                                'catatan_admin' => null,
                             ]
                         );
 
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $previousStatus,
+                    'status_sebelumnya' => $previousStatus,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_MENUNGGU,
+                    'status_baru' => Pendaftaran::STATUS_MENUNGGU,
 
-                    'catatan' =>
-                        'Permohonan direvisi dan dikirim ulang',
+                    'catatan' => 'Permohonan direvisi dan dikirim ulang',
 
-                    'changed_by' =>
-                        $user->id,
+                    'changed_by' => $user->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 $this->notificationService
@@ -1042,6 +968,16 @@ class ApplicationService
                 $user,
                 $reason
             ) {
+                $pendaftaran = Pendaftaran::query()
+                    ->lockForUpdate()
+                    ->findOrFail($pendaftaran->id);
+
+                if ($pendaftaran->status === Pendaftaran::STATUS_SELESAI) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'application' => ['Pendaftaran yang sudah selesai tidak dapat dibatalkan.'],
+                    ]);
+                }
+
                 $previousStatus =
                     $pendaftaran->status;
 
@@ -1081,34 +1017,26 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'status' =>
-                                    Pendaftaran::STATUS_DITOLAK,
+                                'status' => Pendaftaran::STATUS_DITOLAK,
 
-                                'catatan_admin' =>
-                                    $reason
+                                'catatan_admin' => $reason
                                         ?? 'Dibatalkan oleh pemohon',
                             ]
                         );
 
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $previousStatus,
+                    'status_sebelumnya' => $previousStatus,
 
-                    'status_baru' =>
-                        Pendaftaran::STATUS_DITOLAK,
+                    'status_baru' => Pendaftaran::STATUS_DITOLAK,
 
-                    'catatan' =>
-                        $reason
+                    'catatan' => $reason
                             ?? 'Dibatalkan oleh pemohon',
 
-                    'changed_by' =>
-                        $user->id,
+                    'changed_by' => $user->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 $this->activityLogService->log(
@@ -1151,59 +1079,50 @@ class ApplicationService
         $pendaftaran->loadMissing([
             'user.profile',
             'bidang',
+            'latestCompletionRequest',
         ]);
 
         $payload = [
-            'id' =>
-                $pendaftaran->id,
+            'id' => $pendaftaran->id,
 
-            'nomor_registrasi' =>
-                $pendaftaran->nomor_registrasi,
+            'nomor_registrasi' => $pendaftaran->nomor_registrasi,
 
-            'user_id' =>
-                $pendaftaran->user_id,
+            'user_id' => $pendaftaran->user_id,
 
-            'bidang_id' =>
-                $pendaftaran->bidang_id,
+            'bidang_id' => $pendaftaran->bidang_id,
 
-            'status' =>
-                $pendaftaran->status,
+            'status' => $pendaftaran->status,
 
-            'catatan_admin' =>
-                $pendaftaran->catatan_admin,
+            'completed_at' => $pendaftaran->completed_at?->toIso8601String(),
 
-            'tgl_mulai' =>
-                $pendaftaran->tgl_mulai,
+            'completion_request_status' => $pendaftaran->latestCompletionRequest?->status,
 
-            'tgl_selesai' =>
-                $pendaftaran->tgl_selesai,
+            'catatan_admin' => $pendaftaran->catatan_admin,
 
-            'created_at' =>
-                $pendaftaran
-                    ->created_at
-                    ?->toIso8601String(),
+            'tgl_mulai' => $pendaftaran->tgl_mulai,
 
-            'updated_at' =>
-                $pendaftaran
-                    ->updated_at
-                    ?->toIso8601String(),
+            'tgl_selesai' => $pendaftaran->tgl_selesai,
+
+            'created_at' => $pendaftaran
+                ->created_at
+                ?->toIso8601String(),
+
+            'updated_at' => $pendaftaran
+                ->updated_at
+                ?->toIso8601String(),
 
             'user' => [
-                'id' =>
-                    $pendaftaran->user->id
+                'id' => $pendaftaran->user->id
                         ?? null,
 
-                'email' =>
-                    $pendaftaran->user->email
+                'email' => $pendaftaran->user->email
                         ?? null,
 
-                'profile' =>
-                    $pendaftaran->user->profile
+                'profile' => $pendaftaran->user->profile
                         ?? null,
             ],
 
-            'bidang' =>
-                $pendaftaran->bidang
+            'bidang' => $pendaftaran->bidang
                     ?? null,
         ];
 
@@ -1226,8 +1145,7 @@ class ApplicationService
                 'admin',
                 'stats:updated',
                 [
-                    'timestamp' =>
-                        now()->toIso8601String(),
+                    'timestamp' => now()->toIso8601String(),
                 ]
             );
     }
@@ -1256,32 +1174,24 @@ class ApplicationService
                         ->update(
                             $pendaftaran,
                             [
-                                'tgl_mulai' =>
-                                    $tglMulai,
+                                'tgl_mulai' => $tglMulai,
 
-                                'tgl_selesai' =>
-                                    $tglSelesai,
+                                'tgl_selesai' => $tglSelesai,
                             ]
                         );
 
                 PendaftaranRiwayat::create([
-                    'pendaftaran_id' =>
-                        $pendaftaran->id,
+                    'pendaftaran_id' => $pendaftaran->id,
 
-                    'status_sebelumnya' =>
-                        $pendaftaran->status,
+                    'status_sebelumnya' => $pendaftaran->status,
 
-                    'status_baru' =>
-                        $pendaftaran->status,
+                    'status_baru' => $pendaftaran->status,
 
-                    'catatan' =>
-                        "Periode PKL diperbarui: {$tglMulai} s.d. {$tglSelesai}",
+                    'catatan' => "Periode PKL diperbarui: {$tglMulai} s.d. {$tglSelesai}",
 
-                    'changed_by' =>
-                        $admin->id,
+                    'changed_by' => $admin->id,
 
-                    'changed_at' =>
-                        now(),
+                    'changed_at' => now(),
                 ]);
 
                 $this->activityLogService->log(

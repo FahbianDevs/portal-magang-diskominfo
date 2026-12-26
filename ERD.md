@@ -8,6 +8,8 @@
    ├─── 1 ─── N [ pendaftaran ] 1 ─── N [ application_documents ]
    │                 │
    │                 ├─── 1 ─── N [ pendaftaran_riwayat ]
+   │                 ├─── 1 ─── N [ completion_requests ]
+   │                 └─── 1 ─── 0..1 [ completion_certificates ]
    │                 │
    │                 └─── N ─── 1 [ bidang ]
    │
@@ -53,13 +55,17 @@ Master data bidang/divisi PKL dan manajemen kuota.
 ### 4. `pendaftaran`
 Tabel transaksi pendaftaran PKL.
 - `id` (BIGINT, PK)
-- `nomor_registrasi` (VARCHAR 50, Unique, Indexed — Format: `PKL-YYYYMMDD-XXXX`)
+- `nomor_registrasi` (VARCHAR 50, Unique, Indexed — Format: `PKL-YYYYMM-XXXX`)
 - `user_id` (BIGINT, FK -> `users.id`)
 - `bidang_id` (BIGINT, FK -> `bidang.id`)
 - `tgl_mulai` (DATE)
 - `tgl_selesai` (DATE)
-- `status` (ENUM: `'draft'`, `'menunggu_verifikasi'`, `'revisi'`, `'diterima'`, `'ditolak'`, `'dibatalkan'`)
+- `status` (ENUM: `'draft'`, `'menunggu_verifikasi'`, `'revisi'`, `'diterima'`, `'ditolak'`, `'dibatalkan'`, `'selesai'`)
 - `catatan_admin` (TEXT, Nullable)
+- `completed_at` (TIMESTAMP, Nullable)
+- `completion_automation_policy` (VARCHAR, Nullable; null berarti memakai kebijakan global)
+
+`diterima` tetap berarti lolos seleksi, sedangkan `selesai` menandai siklus PKL yang sudah ditutup melalui admin atau kebijakan otomatis. Job harian memproses aplikasi setelah `tgl_selesai` terlewati, sesuai kebijakan global atau override aplikasi.
 
 ### 5. `application_documents`
 Dokumen persyaratan yang diunggah pemohon.
@@ -81,7 +87,37 @@ Audit trail perubahan status pendaftaran PKL.
 - `changed_by` (BIGINT, FK -> `users.id`, Nullable)
 - `changed_at` (TIMESTAMP)
 
-### 7. `otp_verification`
+### 7. `completion_requests`
+Riwayat permohonan penyelesaian beserta laporan akhir dan hasil review admin. Dokumen menggunakan storage privat.
+- `id` (BIGINT, PK)
+- `pendaftaran_id` (BIGINT, FK -> `pendaftaran.id`, Cascade Delete)
+- `requested_by` (BIGINT, FK -> `users.id`, Cascade Delete)
+- `reviewed_by` (BIGINT, FK -> `users.id`, Nullable, Set Null)
+- `status` (ENUM: `'menunggu_verifikasi'`, `'disetujui'`, `'ditolak'`, `'otomatis_selesai'`)
+- `report_path`, `report_original_name`, `report_mime_type` (VARCHAR)
+- `report_file_size` (BIGINT)
+- `request_note`, `review_note` (TEXT, Nullable)
+- `requested_at`, `reviewed_at` (TIMESTAMP; `reviewed_at` Nullable)
+- `created_at`, `updated_at` (TIMESTAMP)
+- Index: (`pendaftaran_id`, `status`)
+
+### 8. `completion_certificates`
+Sertifikat PDF privat, satu record aktif per pendaftaran (penerbitan ulang mengganti file lama).
+- `id` (BIGINT, PK)
+- `pendaftaran_id` (BIGINT, FK -> `pendaftaran.id`, Unique, Cascade Delete)
+- `generated_by` (BIGINT, FK -> `users.id`, Nullable, Set Null)
+- `recipient_scope` (ENUM: `'leader'`, `'all'`)
+- `signatory_name`, `signatory_title`, `file_path` (VARCHAR)
+- `generated_at` (TIMESTAMP)
+- `created_at`, `updated_at` (TIMESTAMP)
+
+### 9. `completion_automation_settings`
+Kebijakan global singleton untuk job penyelesaian otomatis.
+- `id` (TINYINT, PK; record aktif menggunakan ID `1`)
+- `policy` (VARCHAR): `auto_without_evidence`, `auto_if_report_submitted`, atau `no_auto_with_pending_review`
+- `created_at`, `updated_at` (TIMESTAMP)
+
+### 10. `otp_verification`
 Tabel verifikasi kode OTP registrasi email.
 - `id` (BIGINT, PK)
 - `user_id` (BIGINT, FK -> `users.id`, Cascade Delete)
@@ -91,7 +127,7 @@ Tabel verifikasi kode OTP registrasi email.
 - `used_at` (TIMESTAMP, Nullable)
 - `created_at`, `updated_at` (TIMESTAMP)
 
-### 8. `notifications`
+### 11. `notifications`
 Sistem notifikasi pengguna.
 - `id` (BIGINT, PK)
 - `user_id` (BIGINT, FK -> `users.id`, Cascade Delete)
@@ -101,7 +137,7 @@ Sistem notifikasi pengguna.
 - `data` (JSON, Nullable)
 - `read_at` (TIMESTAMP, Nullable)
 
-### 9. `activity_logs`
+### 12. `activity_logs`
 Audit log aktivitas admin dan sistem.
 - `id` (BIGINT, PK)
 - `user_id` (BIGINT, FK -> `users.id`, Nullable)

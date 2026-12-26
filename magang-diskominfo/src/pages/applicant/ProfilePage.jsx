@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from "react";
 import {
   Link,
   useNavigate,
   useLocation,
   useSearchParams,
   Navigate,
-} from 'react-router-dom'
+} from "react-router-dom";
 
-import { useAuth, useSocket } from '../../hooks'
-import { useToast } from '../../components/Toast'
+import { useAuth, useSocket } from "../../hooks";
+import { useToast } from "../../components/Toast";
 
 import {
   User,
@@ -20,17 +20,17 @@ import {
   X,
   Plus,
   Menu,
-} from 'lucide-react'
+} from "lucide-react";
 
-import api from '../../services/api'
+import api from "../../services/api";
 
-import NotificationDropdown from '../../components/NotificationDropdown'
+import NotificationDropdown from "../../components/NotificationDropdown";
 
-import { DEFAULT_BIDANG_LIST } from './ProfileShared'
+import { DEFAULT_BIDANG_LIST } from "./ProfileShared";
 
-import InformasiPribadiTab from './InformasiPribadiTab'
-import DaftarPklTab from './DaftarPklTab'
-import StatusPengajuanTab from './StatusPengajuanTab'
+import InformasiPribadiTab from "./InformasiPribadiTab";
+import DaftarPklTab from "./DaftarPklTab";
+import StatusPengajuanTab from "./StatusPengajuanTab";
 
 export default function ProfilePage({ defaultTab }) {
   const {
@@ -39,81 +39,81 @@ export default function ProfilePage({ defaultTab }) {
     loading: authLoading,
     logout,
     updateUser,
-  } = useAuth()
+  } = useAuth();
 
-  const { subscribe } = useSocket()
-  const { toast } = useToast()
+  const { subscribe } = useSocket();
+  const { toast } = useToast();
 
-  const navigate = useNavigate()
-  const location = useLocation()
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // ============================================================
   // ACTIVE TAB
   // ============================================================
 
   const [activeTab, setActiveTab] = useState(() => {
-    return defaultTab || searchParams.get('tab') || 'profile'
-  })
+    return defaultTab || searchParams.get("tab") || "profile";
+  });
 
-  const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const tabParam = searchParams.get('tab') || defaultTab
+    const tabParam = searchParams.get("tab") || defaultTab;
 
     if (
       tabParam &&
-      ['profile', 'daftar', 'status', 'progress'].includes(tabParam)
+      ["profile", "daftar", "status", "progress"].includes(tabParam)
     ) {
-      setActiveTab(tabParam)
+      setActiveTab(tabParam);
     }
-  }, [searchParams, defaultTab])
+  }, [searchParams, defaultTab]);
 
   const handleTabChange = (tab) => {
-    setActiveTab(tab)
-    setSearchParams({ tab })
-    setIsSidebarOpen(false)
-  }
+    setActiveTab(tab);
+    setSearchParams({ tab });
+    setIsSidebarOpen(false);
+  };
 
   // ============================================================
   // APPLICATIONS & BIDANG
   // ============================================================
 
-  const [applications, setApplications] = useState([])
-  const [bidangList, setBidangList] = useState(DEFAULT_BIDANG_LIST)
-  const [loadingApps, setLoadingApps] = useState(false)
+  const [applications, setApplications] = useState([]);
+  const [bidangList, setBidangList] = useState(DEFAULT_BIDANG_LIST);
+  const [loadingApps, setLoadingApps] = useState(false);
 
-  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const fetchApplications = async () => {
-    setLoadingApps(true)
+    setLoadingApps(true);
 
     try {
-      const res = await api.get('/applications')
-      setApplications(res.data.data || [])
+      const res = await api.get("/applications");
+      setApplications(res.data.data || []);
     } catch {
       // Abaikan error
     } finally {
-      setLoadingApps(false)
+      setLoadingApps(false);
     }
-  }
+  };
 
   const fetchBidangList = async () => {
     try {
-      const res = await api.get('/divisions/quotas')
-      const list = res.data.data || []
+      const res = await api.get("/divisions/quotas");
+      const list = res.data.data || [];
 
       if (Array.isArray(list) && list.length > 0) {
-        setBidangList(list)
+        setBidangList(list);
       } else {
-        setBidangList(DEFAULT_BIDANG_LIST)
+        setBidangList(DEFAULT_BIDANG_LIST);
       }
     } catch {
-      setBidangList(DEFAULT_BIDANG_LIST)
+      setBidangList(DEFAULT_BIDANG_LIST);
     }
-  }
+  };
 
   // ============================================================
   // LOAD DATA
@@ -121,76 +121,58 @@ export default function ProfilePage({ defaultTab }) {
 
   useEffect(() => {
     if (isAuthenticated) {
-      fetchApplications()
-      fetchBidangList()
+      fetchApplications();
+      fetchBidangList();
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated]);
 
   // ============================================================
   // REALTIME SOCKET
   // ============================================================
 
   useEffect(() => {
-    const unsubApp = subscribe(
-      'application:updated',
-      (updatedApp) => {
-        console.log(
-          '[RealTime User] Application updated:',
-          updatedApp
-        )
+    const unsubApp = subscribe("application:updated", (updatedApp) => {
+      console.log("[RealTime User] Application updated:", updatedApp);
 
-        toast(
-          `Status pengajuan PKL Anda diperbarui menjadi "${
-            updatedApp.status || 'Diperbarui'
-          }"`,
-          'info'
-        )
+      toast(
+        `Status pengajuan PKL Anda diperbarui menjadi "${
+          updatedApp.status || "Diperbarui"
+        }"`,
+        "info",
+      );
 
-        fetchApplications()
+      fetchApplications();
+    });
+
+    const unsubQuota = subscribe("quota:updated", (updatedBidang) => {
+      console.log("[RealTime User] Quota updated:", updatedBidang);
+
+      setBidangList((prev) =>
+        prev.map((b) =>
+          b.id === updatedBidang.id
+            ? {
+                ...b,
+                ...updatedBidang,
+              }
+            : b,
+        ),
+      );
+    });
+
+    const unsubBulkQuota = subscribe("quota:bulk_updated", (allBidang) => {
+      console.log("[RealTime User] Bulk quota updated:", allBidang);
+
+      if (Array.isArray(allBidang)) {
+        setBidangList(allBidang);
       }
-    )
-
-    const unsubQuota = subscribe(
-      'quota:updated',
-      (updatedBidang) => {
-        console.log(
-          '[RealTime User] Quota updated:',
-          updatedBidang
-        )
-
-        setBidangList((prev) =>
-          prev.map((b) =>
-            b.id === updatedBidang.id
-              ? {
-                  ...b,
-                  ...updatedBidang,
-                }
-              : b
-          )
-        )
-      }
-    )
-
-    const unsubBulkQuota = subscribe(
-      'quota:bulk_updated',
-      (allBidang) => {
-        console.log(
-          '[RealTime User] Bulk quota updated:',
-          allBidang
-        )
-
-        if (Array.isArray(allBidang)) {
-          setBidangList(allBidang)
-        }
-      }
-    )
+    });
 
     return () => {
-      unsubApp()
-      unsubQuota()
-      unsubBulkQuota()
-    }
-  }, [subscribe])
+      unsubApp();
+      unsubQuota();
+      unsubBulkQuota();
+    };
+  }, [subscribe]);
 
   // ============================================================
   // LOGOUT
@@ -198,20 +180,17 @@ export default function ProfilePage({ defaultTab }) {
 
   const handleLogout = async () => {
     try {
-      await api.post('/auth/logout')
+      await api.post("/auth/logout");
     } catch {
       // Abaikan error
     } finally {
-      logout()
+      logout();
 
-      toast(
-        'Berhasil keluar dari akun',
-        'success'
-      )
+      toast("Berhasil keluar dari akun", "success");
 
-      navigate('/')
+      navigate("/");
     }
-  }
+  };
 
   // ============================================================
   // AUTH LOADING
@@ -228,7 +207,7 @@ export default function ProfilePage({ defaultTab }) {
           </p>
         </div>
       </div>
-    )
+    );
   }
 
   // ============================================================
@@ -238,15 +217,18 @@ export default function ProfilePage({ defaultTab }) {
   if (!isAuthenticated) {
     return (
       <Navigate
-        to="/login"
+        to="/masuk"
         state={{
           from: location.pathname + location.search,
-          message:
-            'Silakan masuk akun untuk melanjutkan ke portal pemohon.',
+          message: "Silakan masuk akun untuk melanjutkan ke portal pemohon.",
         }}
         replace
       />
-    )
+    );
+  }
+
+  if (user?.role === "admin") {
+    return <Navigate to="/admin" replace />;
   }
 
   // ============================================================
@@ -255,7 +237,6 @@ export default function ProfilePage({ defaultTab }) {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-100/60 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
-
       {/* ========================================================
           TOP NAVBAR
           Tidak sticky, sehingga ikut bergerak saat scroll
@@ -279,10 +260,8 @@ export default function ProfilePage({ defaultTab }) {
           shadow-sm
         "
       >
-
         {/* LEFT NAVBAR */}
         <div className="flex items-center min-w-0 gap-1.5 sm:gap-3">
-
           {/* Hamburger Mobile */}
           <button
             type="button"
@@ -404,23 +383,18 @@ export default function ProfilePage({ defaultTab }) {
           >
             Applicant Portal
           </span>
-
         </div>
 
         {/* RIGHT NAVBAR */}
         <div className="flex items-center shrink-0 gap-1.5 sm:gap-2.5">
-
           {/* Refresh - hidden HP */}
           <button
             type="button"
             onClick={() => {
-              fetchApplications()
-              fetchBidangList()
+              fetchApplications();
+              fetchBidangList();
 
-              toast(
-                'Data berhasil diperbarui',
-                'info'
-              )
+              toast("Data berhasil diperbarui", "info");
             }}
             className="
               hidden
@@ -449,12 +423,9 @@ export default function ProfilePage({ defaultTab }) {
 
           {/* USER DROPDOWN */}
           <div className="relative shrink-0">
-
             <button
               type="button"
-              onClick={() =>
-                setDropdownOpen((prev) => !prev)
-              }
+              onClick={() => setDropdownOpen((prev) => !prev)}
               className="
                 h-9
                 sm:h-10
@@ -474,7 +445,6 @@ export default function ProfilePage({ defaultTab }) {
                 focus:outline-none
               "
             >
-
               {/* Avatar */}
               <div
                 className="
@@ -494,10 +464,8 @@ export default function ProfilePage({ defaultTab }) {
                 "
               >
                 {user?.profile?.nama_lengkap
-                  ? user.profile.nama_lengkap
-                      .charAt(0)
-                      .toUpperCase()
-                  : 'U'}
+                  ? user.profile.nama_lengkap.charAt(0).toUpperCase()
+                  : "U"}
               </div>
 
               {/* Nama */}
@@ -514,8 +482,8 @@ export default function ProfilePage({ defaultTab }) {
                 "
               >
                 {user?.profile?.nama_lengkap
-                  ? user.profile.nama_lengkap.split(' ')[0]
-                  : 'User'}
+                  ? user.profile.nama_lengkap.split(" ")[0]
+                  : "User"}
               </span>
 
               {/* Chevron */}
@@ -550,15 +518,14 @@ export default function ProfilePage({ defaultTab }) {
                   z-50
                 "
               >
-
                 {/* User Detail */}
                 <div className="px-4 py-3 border-b border-slate-100">
                   <p className="text-xs font-bold text-slate-900 truncate">
-                    {user?.profile?.nama_lengkap || 'Pengguna'}
+                    {user?.profile?.nama_lengkap || "Pengguna"}
                   </p>
 
                   <p className="text-[11px] text-slate-500 truncate mt-1">
-                    {user?.email || '-'}
+                    {user?.email || "-"}
                   </p>
                 </div>
 
@@ -603,14 +570,10 @@ export default function ProfilePage({ defaultTab }) {
                   <LogOut size={14} />
                   Keluar Akun
                 </button>
-
               </div>
             )}
-
           </div>
-
         </div>
-
       </header>
 
       {/* ========================================================
@@ -626,13 +589,14 @@ export default function ProfilePage({ defaultTab }) {
           min-w-0
         "
       >
-
         {/* ======================================================
             SIDEBAR OVERLAY MOBILE
         ====================================================== */}
 
         {isSidebarOpen && (
-          <div
+          <button
+            type="button"
+            aria-label="Tutup menu navigasi"
             className="
               fixed
               inset-0
@@ -686,17 +650,11 @@ export default function ProfilePage({ defaultTab }) {
             md:h-screen
             md:z-auto
 
-            ${
-              isSidebarOpen
-                ? 'translate-x-0'
-                : '-translate-x-full'
-            }
+            ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
           `}
         >
-
           {/* Sidebar top */}
           <div>
-
             <div
               className="
                 flex
@@ -706,7 +664,6 @@ export default function ProfilePage({ defaultTab }) {
                 px-2
               "
             >
-
               <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Navigasi Utama
               </div>
@@ -729,16 +686,14 @@ export default function ProfilePage({ defaultTab }) {
               >
                 <X size={18} />
               </button>
-
             </div>
 
             {/* NAVIGATION */}
             <nav className="space-y-1.5">
-
               {/* PROFILE */}
               <button
                 type="button"
-                onClick={() => handleTabChange('profile')}
+                onClick={() => handleTabChange("profile")}
                 className={`
                   w-full
                   flex
@@ -754,7 +709,7 @@ export default function ProfilePage({ defaultTab }) {
                   text-left
 
                   ${
-                    activeTab === 'profile'
+                    activeTab === "profile"
                       ? `
                         bg-blue-50
                         text-blue-700
@@ -774,21 +729,17 @@ export default function ProfilePage({ defaultTab }) {
                 <User
                   size={18}
                   className={
-                    activeTab === 'profile'
-                      ? 'text-blue-600'
-                      : 'text-slate-400'
+                    activeTab === "profile" ? "text-blue-600" : "text-slate-400"
                   }
                 />
 
-                <span>
-                  Informasi Pribadi
-                </span>
+                <span>Informasi Pribadi</span>
               </button>
 
               {/* DAFTAR */}
               <button
                 type="button"
-                onClick={() => handleTabChange('daftar')}
+                onClick={() => handleTabChange("daftar")}
                 className={`
                   w-full
                   flex
@@ -804,7 +755,7 @@ export default function ProfilePage({ defaultTab }) {
                   text-left
 
                   ${
-                    activeTab === 'daftar'
+                    activeTab === "daftar"
                       ? `
                         bg-blue-50
                         text-blue-700
@@ -824,21 +775,17 @@ export default function ProfilePage({ defaultTab }) {
                 <Briefcase
                   size={18}
                   className={
-                    activeTab === 'daftar'
-                      ? 'text-blue-600'
-                      : 'text-slate-400'
+                    activeTab === "daftar" ? "text-blue-600" : "text-slate-400"
                   }
                 />
 
-                <span>
-                  Daftar PKL Baru
-                </span>
+                <span>Daftar PKL Baru</span>
               </button>
 
               {/* STATUS */}
               <button
                 type="button"
-                onClick={() => handleTabChange('status')}
+                onClick={() => handleTabChange("status")}
                 className={`
                   w-full
                   flex
@@ -854,7 +801,7 @@ export default function ProfilePage({ defaultTab }) {
                   text-left
 
                   ${
-                    activeTab === 'status'
+                    activeTab === "status"
                       ? `
                         bg-blue-50
                         text-blue-700
@@ -874,19 +821,13 @@ export default function ProfilePage({ defaultTab }) {
                 <RefreshCw
                   size={18}
                   className={
-                    activeTab === 'status'
-                      ? 'text-blue-600'
-                      : 'text-slate-400'
+                    activeTab === "status" ? "text-blue-600" : "text-slate-400"
                   }
                 />
 
-                <span>
-                  Status Pengajuan
-                </span>
+                <span>Status Pengajuan</span>
               </button>
-
             </nav>
-
           </div>
 
           {/* ====================================================
@@ -906,7 +847,6 @@ export default function ProfilePage({ defaultTab }) {
               gap-3
             "
           >
-
             {/* Avatar */}
             <div
               className="
@@ -921,25 +861,19 @@ export default function ProfilePage({ defaultTab }) {
               "
             >
               <img
-                src={
-                  user?.profile?.foto_profil ||
-                  '/assets/default-avatar.png'
-                }
+                src={user?.profile?.foto_profil || "/assets/default-avatar.png"}
                 alt="Avatar"
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.target.src =
-                    'https://ui-avatars.com/api/?name=' +
-                    encodeURIComponent(
-                      user?.profile?.nama_lengkap || 'User'
-                    )
+                    "https://ui-avatars.com/api/?name=" +
+                    encodeURIComponent(user?.profile?.nama_lengkap || "User");
                 }}
               />
             </div>
 
             {/* User info */}
             <div className="min-w-0 flex-1">
-
               <p
                 className="
                   text-xs
@@ -949,7 +883,7 @@ export default function ProfilePage({ defaultTab }) {
                 "
                 title={user?.email}
               >
-                {user?.email || 'email@example.com'}
+                {user?.email || "email@example.com"}
               </p>
 
               <div className="flex items-center gap-1.5 mt-1">
@@ -959,11 +893,8 @@ export default function ProfilePage({ defaultTab }) {
                   Akun Aktif
                 </span>
               </div>
-
             </div>
-
           </div>
-
         </aside>
 
         {/* ======================================================
@@ -988,7 +919,6 @@ export default function ProfilePage({ defaultTab }) {
             lg:p-10
           "
         >
-
           {/* ====================================================
               PAGE HEADER
           ==================================================== */}
@@ -1009,9 +939,7 @@ export default function ProfilePage({ defaultTab }) {
               gap-4
             "
           >
-
             <div className="min-w-0">
-
               <h1
                 className="
                   text-xl
@@ -1024,21 +952,13 @@ export default function ProfilePage({ defaultTab }) {
                   tracking-tight
                 "
               >
-                {activeTab ===
-                  'profile' &&
-                  'Informasi Pribadi Pemohon'}
+                {activeTab === "profile" && "Informasi Pribadi Pemohon"}
 
-                {activeTab ===
-                  'daftar' &&
-                  'Daftar PKL / Magang Baru'}
+                {activeTab === "daftar" && "Daftar PKL / Magang Baru"}
 
-                {activeTab ===
-                  'status' &&
-                  'Status Pengajuan PKL'}
+                {activeTab === "status" && "Status Pengajuan PKL"}
 
-                {activeTab ===
-                  'progress' &&
-                  'Dokumentasi & Progress PKL'}
+                {activeTab === "progress" && "Dokumentasi & Progress PKL"}
               </h1>
 
               <p
@@ -1055,32 +975,26 @@ export default function ProfilePage({ defaultTab }) {
                   max-w-2xl
                 "
               >
-                {activeTab ===
-                  'profile' &&
-                  'Kelola identitas diri, nomor kontak aktif, dan informasi riwayat akademik Anda untuk mempercepat proses verifikasi admin.'}
+                {activeTab === "profile" &&
+                  "Kelola identitas diri, nomor kontak aktif, dan informasi riwayat akademik Anda untuk mempercepat proses verifikasi admin."}
 
-                {activeTab ===
-                  'daftar' &&
-                  'Lengkapi formulir pengajuan magang, pilih bidang kerja yang tersedia, dan unggah berkas persyaratan wajib Anda.'}
+                {activeTab === "daftar" &&
+                  "Lengkapi formulir pengajuan magang, pilih bidang kerja yang tersedia, dan unggah berkas persyaratan wajib Anda."}
 
-                {activeTab ===
-                  'status' &&
-                  'Pantau progres pemeriksaan berkas dan seleksi pendaftaran magang Anda secara real-time.'}
+                {activeTab === "status" &&
+                  "Pantau progres pemeriksaan berkas dan seleksi pendaftaran magang Anda secara real-time."}
 
-                {activeTab ===
-                  'progress' &&
-                  'Unggah laporan kegiatan mingguan atau foto dokumentasi PKL Anda untuk dipantau dan dinilai oleh admin pembimbing Diskominfo.'}
+                {activeTab === "progress" &&
+                  "Unggah laporan kegiatan mingguan atau foto dokumentasi PKL Anda untuk dipantau dan dinilai oleh admin pembimbing Diskominfo."}
               </p>
-
             </div>
 
             {/* STATUS ACTION */}
-            {activeTab === 'status' && (
+            {activeTab === "status" && (
               <div className="w-full sm:w-auto shrink-0">
-
                 <button
                   type="button"
-                  onClick={() => handleTabChange('daftar')}
+                  onClick={() => handleTabChange("daftar")}
                   className="
                     w-full
                     sm:w-auto
@@ -1114,26 +1028,19 @@ export default function ProfilePage({ defaultTab }) {
                 >
                   <Plus size={16} />
 
-                  <span>
-                    Ajukan PKL Baru
-                  </span>
+                  <span>Ajukan PKL Baru</span>
                 </button>
-
               </div>
             )}
-
           </div>
 
           {/* ====================================================
               TAB PROFILE
           ==================================================== */}
 
-          {activeTab === 'profile' && (
+          {activeTab === "profile" && (
             <div className="w-full min-w-0">
-              <InformasiPribadiTab
-                user={user}
-                updateUser={updateUser}
-              />
+              <InformasiPribadiTab user={user} updateUser={updateUser} />
             </div>
           )}
 
@@ -1141,15 +1048,15 @@ export default function ProfilePage({ defaultTab }) {
               TAB DAFTAR
           ==================================================== */}
 
-          {activeTab === 'daftar' && (
+          {activeTab === "daftar" && (
             <div className="w-full min-w-0">
               <DaftarPklTab
                 user={user}
                 bidangList={bidangList}
                 fetchApplications={fetchApplications}
                 onSuccess={() => {
-                  handleTabChange('status')
-                  setShowSuccessModal(true)
+                  handleTabChange("status");
+                  setShowSuccessModal(true);
                 }}
               />
             </div>
@@ -1159,7 +1066,7 @@ export default function ProfilePage({ defaultTab }) {
               TAB STATUS
           ==================================================== */}
 
-          {activeTab === 'status' && (
+          {activeTab === "status" && (
             <div className="w-full min-w-0">
               <StatusPengajuanTab
                 applications={applications}
@@ -1170,9 +1077,7 @@ export default function ProfilePage({ defaultTab }) {
               />
             </div>
           )}
-
         </main>
-
       </div>
 
       {/* ========================================================
@@ -1197,7 +1102,6 @@ export default function ProfilePage({ defaultTab }) {
             sm:p-4
           "
         >
-
           <div
             className="
               bg-white
@@ -1221,13 +1125,12 @@ export default function ProfilePage({ defaultTab }) {
               border-slate-100
             "
           >
-
             {/* CLOSE */}
             <button
               type="button"
               onClick={() => {
-                setShowSuccessModal(false)
-                handleTabChange('status')
+                setShowSuccessModal(false);
+                handleTabChange("status");
               }}
               className="
                 absolute
@@ -1306,8 +1209,7 @@ export default function ProfilePage({ defaultTab }) {
                 leading-relaxed
               "
             >
-              Berkas pendaftaran magang Anda
-              telah masuk antrean pemeriksaan
+              Berkas pendaftaran magang Anda telah masuk antrean pemeriksaan
               oleh tim Admin Diskominfo.
             </p>
 
@@ -1315,8 +1217,8 @@ export default function ProfilePage({ defaultTab }) {
             <button
               type="button"
               onClick={() => {
-                setShowSuccessModal(false)
-                handleTabChange('status')
+                setShowSuccessModal(false);
+                handleTabChange("status");
               }}
               className="
                 w-full
@@ -1338,12 +1240,9 @@ export default function ProfilePage({ defaultTab }) {
             >
               Lihat Status Pengajuan
             </button>
-
           </div>
-
         </div>
       )}
-
     </div>
-  )
+  );
 }

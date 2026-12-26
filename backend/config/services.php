@@ -37,6 +37,7 @@ return [
 
     'socket' => [
         'url' => env('SOCKET_SERVER_URL', 'http://localhost:3001'),
+        'secret' => env('SOCKET_INTERNAL_SECRET'),
     ],
 
 ];

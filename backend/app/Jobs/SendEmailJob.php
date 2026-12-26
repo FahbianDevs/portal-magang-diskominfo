@@ -137,11 +137,9 @@ class SendEmailJob implements ShouldQueue
                     'mail.default'
                 ),
 
-                'error' =>
-                    $exception->getMessage(),
+                'error' => $exception->getMessage(),
 
-                'exception' =>
-                    get_class($exception),
+                'exception' => get_class($exception),
             ]
         );
     }

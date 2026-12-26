@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState } from "react";
 import {
   FileText,
   Clock,
@@ -11,16 +11,19 @@ import {
   XCircle,
   Users,
   CheckCircle2,
-} from 'lucide-react'
-import api from '../../services/api'
-import { useToast } from '../../components/Toast'
-import { useSocket } from '../../hooks'
+} from "lucide-react";
+import api from "../../services/api";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import { EmptyState, LoadingState } from "../../components/DataState";
+import { useToast } from "../../components/Toast";
+import { useSocket } from "../../hooks";
 import {
   StatCard,
   StatusBadge,
   formatTanggalIndo,
   hitungDurasiBulan,
-} from './ProfileShared'
+} from "./ProfileShared";
+import CompletionApplicantPanel from "./CompletionApplicantPanel";
 
 export default function StatusPengajuanTab({
   applications = [],
@@ -28,110 +31,135 @@ export default function StatusPengajuanTab({
   fetchApplications,
   onNavigateToDaftar,
 }) {
-  const { toast } = useToast()
-  const { isConnected } = useSocket()
+  const { toast } = useToast();
+  const { isConnected } = useSocket();
 
   // Modal Detail Status Pengajuan PKL & Dokumen
   const [detailModal, setDetailModal] = useState({
     open: false,
     loading: false,
     data: null,
-  })
+  });
+  const [cancelDialog, setCancelDialog] = useState({
+    open: false,
+    appId: null,
+    loading: false,
+  });
 
   // Buka detail & dokumen pengajuan
   const openDetailModal = async (app) => {
-    setDetailModal({ open: true, loading: true, data: app })
+    setDetailModal({ open: true, loading: true, data: app });
     try {
-      const res = await api.get(`/applications/${app.id}`)
+      const res = await api.get(`/applications/${app.id}`);
       setDetailModal({
         open: true,
         loading: false,
         data: res.data?.data || app,
-      })
+      });
     } catch {
-      toast('Gagal memuat detail pengajuan & dokumen.', 'error')
-      setDetailModal({ open: true, loading: false, data: app })
+      toast("Gagal memuat detail pengajuan & dokumen.", "error");
+      setDetailModal({ open: true, loading: false, data: app });
     }
-  }
+  };
 
   const handlePreviewDoc = async (docId, mimeType) => {
     try {
-      toast('Membuka pratinjau dokumen...', 'info')
+      toast("Membuka pratinjau dokumen...", "info");
       const res = await api.get(`/documents/${docId}/download`, {
-        responseType: 'blob',
-      })
-      const blob = new Blob([res.data], { type: mimeType || 'application/pdf' })
-      const url = window.URL.createObjectURL(blob)
-      window.open(url, '_blank')
+        responseType: "blob",
+      });
+      const blob = new Blob([res.data], {
+        type: mimeType || "application/pdf",
+      });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank");
     } catch {
-      toast('Gagal membuka pratinjau dokumen.', 'error')
+      toast("Gagal membuka pratinjau dokumen.", "error");
     }
-  }
+  };
 
   const handleDownloadDoc = async (docId, fileName) => {
     try {
-      toast('Mengunduh dokumen...', 'info')
+      toast("Mengunduh dokumen...", "info");
       const res = await api.get(`/documents/${docId}/download`, {
-        responseType: 'blob',
-      })
-      const url = window.URL.createObjectURL(new Blob([res.data]))
-      const link = document.createElement('a')
-      link.href = url
-      link.setAttribute('download', fileName || 'dokumen.pdf')
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || "dokumen.pdf");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
     } catch {
-      toast('Gagal mengunduh dokumen.', 'error')
+      toast("Gagal mengunduh dokumen.", "error");
     }
-  }
+  };
 
   const handleDownloadAcceptanceLetter = async (appId) => {
     try {
-      toast('Mengunduh Surat Balasan Diskominfo...', 'info')
-      const res = await api.get(`/applications/${appId}/acceptance-letter/download`, {
-        responseType: 'blob',
-      })
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
-      const link = document.createElement('a')
-      link.href = url
-      link.setAttribute('download', `Surat_Balasan_Diskominfo_${appId}.pdf`)
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      window.URL.revokeObjectURL(url)
-      toast('Surat balasan berhasil diunduh', 'success')
+      toast("Mengunduh Surat Balasan Diskominfo...", "info");
+      const res = await api.get(
+        `/applications/${appId}/acceptance-letter/download`,
+        {
+          responseType: "blob",
+        },
+      );
+      const url = window.URL.createObjectURL(
+        new Blob([res.data], { type: "application/pdf" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Surat_Balasan_Diskominfo_${appId}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast("Surat balasan berhasil diunduh", "success");
     } catch {
-      toast('Gagal mengunduh surat balasan. Surat mungkin sedang diproses oleh admin.', 'error')
+      toast(
+        "Gagal mengunduh surat balasan. Surat mungkin sedang diproses oleh admin.",
+        "error",
+      );
     }
-  }
+  };
+
+  const refreshDetail = async () => {
+    const applicationId = detailModal.data?.id;
+    if (!applicationId) return;
+    const response = await api.get(`/applications/${applicationId}`);
+    setDetailModal((current) => ({
+      ...current,
+      loading: false,
+      data: response.data?.data || current.data,
+    }));
+    await fetchApplications?.();
+  };
 
   // Batalkan lamaran
-  const handleBatalkan = async (appId) => {
-    if (
-      !window.confirm(
-        'Apakah Anda yakin ingin membatalkan pendaftaran PKL ini?'
-      )
-    )
-      return
+  const handleBatalkan = async () => {
+    if (!cancelDialog.appId) return;
+    setCancelDialog((prev) => ({ ...prev, loading: true }));
     try {
-      await api.put(`/applications/${appId}/cancel`, {
-        reason: 'Dibatalkan oleh pemohon',
-      })
-      toast('Pendaftaran berhasil dibatalkan', 'success')
-      if (fetchApplications) fetchApplications()
+      await api.put(`/applications/${cancelDialog.appId}/cancel`, {
+        reason: "Dibatalkan oleh pemohon",
+      });
+      toast("Pendaftaran berhasil dibatalkan", "success");
+      setCancelDialog({ open: false, appId: null, loading: false });
+      if (fetchApplications) fetchApplications();
     } catch (err) {
       const msg =
-        err.response?.data?.message || 'Gagal membatalkan pendaftaran.'
-      toast(msg, 'error')
+        err.response?.data?.message || "Gagal membatalkan pendaftaran.";
+      toast(msg, "error");
+      setCancelDialog((prev) => ({ ...prev, loading: false }));
     }
-  }
+  };
 
   return (
     <div className="space-y-6">
       {/* Mini Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <StatCard
           title="Total Pengajuan"
           value={applications.length}
@@ -141,18 +169,25 @@ export default function StatusPengajuanTab({
         <StatCard
           title="Dalam Screening"
           value={
-            applications.filter((a) => a.status === 'menunggu').length
+            applications.filter(
+              (a) =>
+                a.status === "menunggu_verifikasi" || a.status === "menunggu",
+            ).length
           }
           icon={Clock}
           colorClass="bg-amber-50 text-amber-600 border border-amber-100"
         />
         <StatCard
           title="Diterima Magang"
-          value={
-            applications.filter((a) => a.status === 'diterima').length
-          }
+          value={applications.filter((a) => a.status === "diterima").length}
           icon={Award}
           colorClass="bg-emerald-50 text-emerald-600 border border-emerald-100"
+        />
+        <StatCard
+          title="PKL Selesai"
+          value={applications.filter((a) => a.status === "selesai").length}
+          icon={CheckCircle2}
+          colorClass="bg-blue-50 text-blue-600 border border-blue-100"
         />
       </div>
 
@@ -161,13 +196,13 @@ export default function StatusPengajuanTab({
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200/80 shadow-xs">
           <span
             className={`w-2 h-2 rounded-full ${
-              isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+              isConnected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
             }`}
           />
           <span>
             {isConnected
-              ? 'Real-Time Server Connected'
-              : 'Menghubungkan ke server...'}
+              ? "Real-Time Server Connected"
+              : "Menghubungkan ke server..."}
           </span>
         </div>
       </div>
@@ -188,36 +223,26 @@ export default function StatusPengajuanTab({
             <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
               {loadingApps ? (
                 <tr>
-                  <td
-                    colSpan="5"
-                    className="py-12 text-center text-slate-400 text-sm font-medium"
-                  >
-                    Memuat data pengajuan...
+                  <td colSpan="5" className="px-6">
+                    <LoadingState label="Memuat data pengajuan..." />
                   </td>
                 </tr>
               ) : applications.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="py-16 text-center">
-                    <div className="max-w-sm mx-auto flex flex-col items-center">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3 border border-blue-100">
-                        <FileText size={22} />
-                      </div>
-                      <p className="text-sm font-bold text-slate-800">
-                        Belum Ada Pengajuan PKL
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1 mb-5 leading-relaxed">
-                        Anda belum mengajukan pendaftaran magang atau PKL pada
-                        periode ini. Klik tombol di bawah untuk memulai
-                        pendaftaran baru.
-                      </p>
-                      <button
-                        onClick={onNavigateToDaftar}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-all duration-200"
-                      >
-                        <Plus size={15} />
-                        <span>Ajukan Pendaftaran Sekarang</span>
-                      </button>
-                    </div>
+                    <EmptyState
+                      title="Belum Ada Pengajuan PKL"
+                      description="Anda belum mengajukan pendaftaran magang atau PKL pada periode ini."
+                      action={
+                        <button
+                          onClick={onNavigateToDaftar}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-all duration-200"
+                        >
+                          <Plus size={15} />
+                          <span>Ajukan Pendaftaran Sekarang</span>
+                        </button>
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
@@ -233,7 +258,7 @@ export default function StatusPengajuanTab({
                         className="font-mono font-extrabold text-blue-600 hover:underline block text-xs"
                         title="Klik untuk membuka detail pengajuan PKL"
                       >
-                        #{app.nomor_registrasi || 'PKL-' + app.id}
+                        #{app.nomor_registrasi || "PKL-" + app.id}
                       </button>
                       <span className="text-xs text-slate-500 mt-0.5 block">
                         {formatTanggalIndo(app.created_at || app.tgl_mulai)}
@@ -243,13 +268,18 @@ export default function StatusPengajuanTab({
                       <div>
                         {app.bidang?.nama_bidang ||
                           app.division?.nama_bidang ||
-                          'Bidang Aplikasi Informatika'}
+                          "Bidang Aplikasi Informatika"}
                       </div>
-                      {app.registration_type === 'group' && (
+                      {app.registration_type === "group" && (
                         <span className="inline-flex items-center gap-1 mt-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200/60">
                           <Users size={12} />
                           <span>
-                            Kelompok: {app.group_name} ({app.members_count || (app.members?.length ? app.members.length + 1 : '-') } Orang)
+                            Kelompok: {app.group_name} (
+                            {app.members_count ||
+                              (app.members?.length
+                                ? app.members.length + 1
+                                : "-")}{" "}
+                            Orang)
                           </span>
                         </span>
                       )}
@@ -275,10 +305,17 @@ export default function StatusPengajuanTab({
                           <Eye size={13} />
                           <span>Lihat Detail</span>
                         </button>
-                        {app.status === 'menunggu' && (
+                        {(app.status === "menunggu_verifikasi" ||
+                          app.status === "menunggu") && (
                           <button
                             type="button"
-                            onClick={() => handleBatalkan(app.id)}
+                            onClick={() =>
+                              setCancelDialog({
+                                open: true,
+                                appId: app.id,
+                                loading: false,
+                              })
+                            }
                             className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition-colors"
                           >
                             Batalkan
@@ -316,9 +353,9 @@ export default function StatusPengajuanTab({
                     )}
                   </div>
                   <p className="text-xs text-slate-500 font-medium">
-                    Nomor Registrasi:{' '}
+                    Nomor Registrasi:{" "}
                     <span className="font-mono font-bold text-slate-800">
-                      #{detailModal.data?.nomor_registrasi || '-'}
+                      #{detailModal.data?.nomor_registrasi || "-"}
                     </span>
                   </p>
                 </div>
@@ -356,20 +393,18 @@ export default function StatusPengajuanTab({
                   {detailModal.data.catatan_admin && (
                     <div
                       className={`p-5 rounded-2xl border text-xs ${
-                        detailModal.data.status === 'diterima'
-                          ? 'bg-emerald-50/80 border-emerald-200/80 text-emerald-900'
-                          : detailModal.data.status === 'revisi'
-                            ? 'bg-amber-50/80 border-amber-200/80 text-amber-900'
-                            : detailModal.data.status === 'ditolak'
-                              ? 'bg-rose-50/80 border-rose-200/80 text-rose-900'
-                              : 'bg-blue-50/80 border-blue-200/80 text-blue-900'
+                        detailModal.data.status === "diterima"
+                          ? "bg-emerald-50/80 border-emerald-200/80 text-emerald-900"
+                          : detailModal.data.status === "revisi"
+                            ? "bg-amber-50/80 border-amber-200/80 text-amber-900"
+                            : detailModal.data.status === "ditolak"
+                              ? "bg-rose-50/80 border-rose-200/80 text-rose-900"
+                              : "bg-blue-50/80 border-blue-200/80 text-blue-900"
                       }`}
                     >
                       <div className="font-extrabold uppercase tracking-wider mb-1 flex items-center gap-2 text-sm">
                         <AlertCircle size={16} />
-                        <span>
-                          Catatan & Instruksi dari Admin Diskominfo
-                        </span>
+                        <span>Catatan & Instruksi dari Admin Diskominfo</span>
                       </div>
                       <p className="font-medium text-sm leading-relaxed mt-1">
                         {detailModal.data.catatan_admin}
@@ -390,7 +425,7 @@ export default function StatusPengajuanTab({
                         <span className="font-extrabold text-blue-700 text-sm">
                           {detailModal.data.bidang?.nama_bidang ||
                             detailModal.data.division?.nama_bidang ||
-                            'Bidang Aplikasi Informatika'}
+                            "Bidang Aplikasi Informatika"}
                         </span>
                       </div>
                       <div>
@@ -398,7 +433,7 @@ export default function StatusPengajuanTab({
                           Nomor Registrasi PKL
                         </span>
                         <span className="font-mono font-extrabold text-slate-900 text-sm">
-                          #{detailModal.data.nomor_registrasi || '-'}
+                          #{detailModal.data.nomor_registrasi || "-"}
                         </span>
                       </div>
                       <div>
@@ -406,17 +441,17 @@ export default function StatusPengajuanTab({
                           Periode Magang / PKL
                         </span>
                         <div className="font-bold text-slate-800 text-sm">
-                          {detailModal.data.tgl_mulai}{' '}
+                          {detailModal.data.tgl_mulai}{" "}
                           <span className="text-slate-400 font-normal">
                             s.d.
-                          </span>{' '}
+                          </span>{" "}
                           {detailModal.data.tgl_selesai}
                         </div>
                         <span className="text-slate-500 font-medium">
                           (
                           {hitungDurasiBulan(
                             detailModal.data.tgl_mulai,
-                            detailModal.data.tgl_selesai
+                            detailModal.data.tgl_selesai,
                           )}
                           )
                         </span>
@@ -428,15 +463,20 @@ export default function StatusPengajuanTab({
                         <span className="font-bold text-slate-800 text-sm">
                           {formatTanggalIndo(
                             detailModal.data.created_at ||
-                              detailModal.data.tgl_mulai
+                              detailModal.data.tgl_mulai,
                           )}
                         </span>
                       </div>
                     </div>
                   </div>
 
+                  <CompletionApplicantPanel
+                    application={detailModal.data}
+                    onRefresh={refreshDetail}
+                  />
+
                   {/* SURAT BALASAN DISKOMINFO (JIKA DITERIMA) */}
-                  {detailModal.data.status === 'diterima' && (
+                  {["diterima", "selesai"].includes(detailModal.data.status) && (
                     <div className="p-5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-center gap-3.5">
                         <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -447,13 +487,16 @@ export default function StatusPengajuanTab({
                             Surat Balasan Penerimaan PKL Diskominfo
                           </p>
                           <p className="text-xs text-emerald-800 mt-0.5">
-                            Permohonan Anda disetujui. Silakan unduh surat resmi untuk keperluan kampus/sekolah.
+                            Permohonan Anda disetujui. Silakan unduh surat resmi
+                            untuk keperluan kampus/sekolah.
                           </p>
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleDownloadAcceptanceLetter(detailModal.data.id)}
+                        onClick={() =>
+                          handleDownloadAcceptanceLetter(detailModal.data.id)
+                        }
                         className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs shadow-xs transition-all"
                       >
                         <Download size={15} />
@@ -463,55 +506,68 @@ export default function StatusPengajuanTab({
                   )}
 
                   {/* DATA ANGGOTA KELOMPOK (JIKA KELOMPOK) */}
-                  {detailModal.data.registration_type === 'group' && detailModal.data.members && detailModal.data.members.length > 0 && (
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <Users size={16} className="text-blue-600" />
-                        <span>Daftar Anggota Tim ({detailModal.data.group_name})</span>
-                      </h4>
-                      <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200/80 overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase">
-                              <th className="py-2 px-3">No</th>
-                              <th className="py-2 px-3">Nama Lengkap</th>
-                              <th className="py-2 px-3">NIM / NISN</th>
-                              <th className="py-2 px-3">Prodi / Jurusan</th>
-                              <th className="py-2 px-3">Peran</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                            <tr>
-                              <td className="py-2.5 px-3">1</td>
-                              <td className="py-2.5 px-3 font-bold text-slate-900">
-                                {detailModal.data.nama_lengkap || 'Ketua Kelompok'}
-                              </td>
-                              <td className="py-2.5 px-3">-</td>
-                              <td className="py-2.5 px-3">{detailModal.data.jurusan || '-'}</td>
-                              <td className="py-2.5 px-3">
-                                <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold text-[10px]">
-                                  Ketua
-                                </span>
-                              </td>
-                            </tr>
-                            {detailModal.data.members.map((m, idx) => (
-                              <tr key={idx}>
-                                <td className="py-2.5 px-3">{idx + 2}</td>
-                                <td className="py-2.5 px-3 font-bold text-slate-800">{m.name}</td>
-                                <td className="py-2.5 px-3 font-mono">{m.nim}</td>
-                                <td className="py-2.5 px-3">{m.study_program || '-'}</td>
+                  {detailModal.data.registration_type === "group" &&
+                    detailModal.data.members &&
+                    detailModal.data.members.length > 0 && (
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                          <Users size={16} className="text-blue-600" />
+                          <span>
+                            Daftar Anggota Tim ({detailModal.data.group_name})
+                          </span>
+                        </h4>
+                        <div className="bg-slate-50/70 rounded-2xl p-4 border border-slate-200/80 overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase">
+                                <th className="py-2 px-3">No</th>
+                                <th className="py-2 px-3">Nama Lengkap</th>
+                                <th className="py-2 px-3">NIM / NISN</th>
+                                <th className="py-2 px-3">Prodi / Jurusan</th>
+                                <th className="py-2 px-3">Peran</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                              <tr>
+                                <td className="py-2.5 px-3">1</td>
+                                <td className="py-2.5 px-3 font-bold text-slate-900">
+                                  {detailModal.data.nama_lengkap ||
+                                    "Ketua Kelompok"}
+                                </td>
+                                <td className="py-2.5 px-3">-</td>
                                 <td className="py-2.5 px-3">
-                                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
-                                    Anggota
+                                  {detailModal.data.jurusan || "-"}
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white font-bold text-[10px]">
+                                    Ketua
                                   </span>
                                 </td>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                              {detailModal.data.members.map((m, idx) => (
+                                <tr key={idx}>
+                                  <td className="py-2.5 px-3">{idx + 2}</td>
+                                  <td className="py-2.5 px-3 font-bold text-slate-800">
+                                    {m.name}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono">
+                                    {m.nim}
+                                  </td>
+                                  <td className="py-2.5 px-3">
+                                    {m.study_program || "-"}
+                                  </td>
+                                  <td className="py-2.5 px-3">
+                                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px]">
+                                      Anggota
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   {/* 3. DOKUMEN PERSYARATAN YANG DIUNGGAH */}
                   <div>
@@ -521,46 +577,45 @@ export default function StatusPengajuanTab({
                           Berkas Dokumen Persyaratan
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Anda dapat melihat pratinjau di browser atau
-                          mengunduh kembali dokumen yang telah Anda ajukan.
+                          Anda dapat melihat pratinjau di browser atau mengunduh
+                          kembali dokumen yang telah Anda ajukan.
                         </p>
                       </div>
                       <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs border border-blue-200/60">
-                        {detailModal.data.documents?.length || 0} File
-                        Terlampir
+                        {detailModal.data.documents?.length || 0} File Terlampir
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3">
                       {[
-                        { type: 'cv', label: 'Curriculum Vitae (CV)' },
+                        { type: "cv", label: "Curriculum Vitae (CV)" },
                         {
-                          type: 'motivation_letter',
-                          label: 'Motivation Letter',
+                          type: "motivation_letter",
+                          label: "Motivation Letter",
                         },
                         {
-                          type: 'recommendation_letter',
-                          label: 'Surat Pengantar / Rekomendasi',
+                          type: "recommendation_letter",
+                          label: "Surat Pengantar / Rekomendasi",
                         },
                       ].map((slot) => {
                         const doc = detailModal.data.documents?.find(
-                          (d) => d.tipe_dokumen === slot.type
-                        )
+                          (d) => d.tipe_dokumen === slot.type,
+                        );
                         return (
                           <div
                             key={slot.type}
                             className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                               doc
-                                ? 'border-slate-200/80 bg-white hover:shadow-2xs hover:border-blue-300'
-                                : 'border-dashed border-slate-200 bg-slate-50/50'
+                                ? "border-slate-200/80 bg-white hover:shadow-2xs hover:border-blue-300"
+                                : "border-dashed border-slate-200 bg-slate-50/50"
                             }`}
                           >
                             <div className="flex items-center gap-3.5">
                               <div
                                 className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                                   doc
-                                    ? 'bg-blue-50 text-blue-600 border border-blue-100'
-                                    : 'bg-slate-100 text-slate-400'
+                                    ? "bg-blue-50 text-blue-600 border border-blue-100"
+                                    : "bg-slate-100 text-slate-400"
                                 }`}
                               >
                                 <FileText size={20} />
@@ -594,10 +649,7 @@ export default function StatusPengajuanTab({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handlePreviewDoc(
-                                      doc.id,
-                                      doc.mime_type
-                                    )
+                                    handlePreviewDoc(doc.id, doc.mime_type)
                                   }
                                   className="px-3.5 py-2 rounded-xl bg-blue-50/80 hover:bg-blue-100 text-blue-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                                 >
@@ -607,10 +659,7 @@ export default function StatusPengajuanTab({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleDownloadDoc(
-                                      doc.id,
-                                      doc.original_name
-                                    )
+                                    handleDownloadDoc(doc.id, doc.original_name)
                                   }
                                   className="px-3.5 py-2 rounded-xl border border-slate-200/80 hover:bg-slate-100 text-slate-700 font-bold text-xs inline-flex items-center gap-1.5 transition-colors"
                                 >
@@ -619,8 +668,24 @@ export default function StatusPengajuanTab({
                                 </button>
                               </div>
                             )}
+                            <ConfirmDialog
+                              open={cancelDialog.open}
+                              title="Batalkan pendaftaran"
+                              message="Apakah Anda yakin ingin membatalkan pendaftaran PKL ini? Tindakan ini tidak dapat dibatalkan."
+                              confirmLabel="Batalkan Pendaftaran"
+                              loading={cancelDialog.loading}
+                              onConfirm={handleBatalkan}
+                              onCancel={() => {
+                                if (!cancelDialog.loading)
+                                  setCancelDialog({
+                                    open: false,
+                                    appId: null,
+                                    loading: false,
+                                  });
+                              }}
+                            />
                           </div>
-                        )
+                        );
                       })}
                     </div>
                   </div>
@@ -642,7 +707,8 @@ export default function StatusPengajuanTab({
                                 <div className="flex items-center gap-2">
                                   <StatusBadge status={r.status} />
                                   <span className="text-xs font-bold text-slate-800">
-                                    oleh {r.changed_by_name || 'Admin Diskominfo'}
+                                    oleh{" "}
+                                    {r.changed_by_name || "Admin Diskominfo"}
                                   </span>
                                 </div>
                                 {r.catatan && (
@@ -654,16 +720,16 @@ export default function StatusPengajuanTab({
                               <div className="text-[11px] text-slate-400 font-medium shrink-0">
                                 {r.changed_at
                                   ? new Date(r.changed_at).toLocaleDateString(
-                                      'id-ID',
+                                      "id-ID",
                                       {
-                                        day: 'numeric',
-                                        month: 'short',
-                                        year: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                      }
+                                        day: "numeric",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      },
                                     )
-                                  : '-'}
+                                  : "-"}
                               </div>
                             </div>
                           ))}
@@ -681,17 +747,22 @@ export default function StatusPengajuanTab({
                   Informasi ini diperbarui dari server Diskominfo.
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  {detailModal.data.status === 'menunggu' && (
+                  {(detailModal.data.status === "menunggu_verifikasi" ||
+                    detailModal.data.status === "menunggu") && (
                     <button
                       type="button"
                       onClick={() => {
-                        const id = detailModal.data.id
+                        const id = detailModal.data.id;
                         setDetailModal({
                           open: false,
                           loading: false,
                           data: null,
-                        })
-                        handleBatalkan(id)
+                        });
+                        setCancelDialog({
+                          open: true,
+                          appId: id,
+                          loading: false,
+                        });
                       }}
                       className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-all shadow-xs"
                     >
@@ -699,7 +770,7 @@ export default function StatusPengajuanTab({
                       <span>Batalkan Pendaftaran</span>
                     </button>
                   )}
-                  {detailModal.data.status === 'revisi' && (
+                  {detailModal.data.status === "revisi" && (
                     <button
                       type="button"
                       onClick={() => {
@@ -707,8 +778,8 @@ export default function StatusPengajuanTab({
                           open: false,
                           loading: false,
                           data: null,
-                        })
-                        if (onNavigateToDaftar) onNavigateToDaftar()
+                        });
+                        if (onNavigateToDaftar) onNavigateToDaftar();
                       }}
                       className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs inline-flex items-center gap-1.5 transition-all shadow-xs"
                     >
@@ -736,5 +807,5 @@ export default function StatusPengajuanTab({
         </div>
       )}
     </div>
-  )
+  );
 }

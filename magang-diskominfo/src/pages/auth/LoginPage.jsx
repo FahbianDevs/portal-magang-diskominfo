@@ -1,125 +1,92 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import { useAuth } from '../../hooks'
-import { useToast } from '../../components/Toast'
+import { useAuth } from "../../hooks";
+import { useToast } from "../../components/Toast";
 
-import {
-  Eye,
-  EyeOff,
-  AlertCircle,
-} from 'lucide-react'
+import { Eye, EyeOff, AlertCircle } from "lucide-react";
 
-import api from '../../services/api'
+import api from "../../services/api";
 
 export default function LoginPage() {
-  const { login } = useAuth()
-  const { toast } = useToast()
-  const navigate = useNavigate()
+  const { login } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
 
-  const [identifier, setIdentifier] = useState('')
-  const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const [errorMsg, setErrorMsg] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  
   const handleLogin = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    setErrorMsg('')
+    setErrorMsg("");
 
-    if (
-      !identifier.trim() ||
-      !password
-    ) {
-      setErrorMsg(
-        'Harap lengkapi Email/NIK dan Kata Sandi.'
-      )
+    if (!identifier.trim() || !password) {
+      setErrorMsg("Harap lengkapi Email/NIK dan Kata Sandi.");
 
-      return
+      return;
     }
 
-    setLoading(true)
+    setLoading(true);
 
     try {
       /*
        * Backend menggunakan field "email"
        * untuk Email / NIK / NISN / NIM.
        */
-      const res = await api.post(
-        '/auth/login',
-        {
-          email: identifier.trim(),
-          password,
-          remember_me: rememberMe,
-        }
-      )
+      const res = await api.post("/auth/login", {
+        email: identifier.trim(),
+        password,
+        remember_me: rememberMe,
+      });
 
-      const {
-        user,
-        token,
-      } = res.data.data
+      const { user, token } = res.data.data;
 
       /*
        * Simpan autentikasi.
        */
-      login(
-        user,
-        token
-      )
+      login(user, token);
 
-      toast(
-        'Berhasil masuk! Selamat datang kembali.',
-        'success'
-      )
+      toast("Berhasil masuk! Selamat datang kembali.", "success");
 
       /*
        * Redirect berdasarkan role.
        */
-      if (
-        user?.role === 'admin'
-      ) {
-        navigate(
-          '/admin',
-          {
-            replace: true,
-          }
-        )
+      if (user?.role === "admin") {
+        navigate("/admin", {
+          replace: true,
+        });
       } else {
-        navigate(
-          '/profile',
-          {
-            replace: true,
-          }
-        )
+        navigate("/profile", {
+          replace: true,
+        });
       }
     } catch (err) {
-      const errors =
-        err.response?.data?.errors
+      const errors = err.response?.data?.errors;
 
       const msg =
         errors?.email?.[0] ||
         err.response?.data?.message ||
-        'Gagal masuk. Periksa kembali Email/NIK dan Kata Sandi Anda.'
+        "Gagal masuk. Periksa kembali Email/NIK dan Kata Sandi Anda.";
 
-      setErrorMsg(msg)
+      setErrorMsg(msg);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div className="w-full">
-
       {/* ========================================================
           HEADER FORM
       ======================================================== */}
 
       <div className="mb-10">
-
         <h1
           className="
             font-sans
@@ -144,10 +111,9 @@ export default function LoginPage() {
             max-w-md
           "
         >
-          Masuk dengan Email atau NIK/NISN/NIM dan nikmati akses
-          ke semua informasi.
+          Masuk dengan Email atau NIK/NISN/NIM dan nikmati akses ke semua
+          informasi.
         </p>
-
       </div>
 
       {/* ========================================================
@@ -156,6 +122,8 @@ export default function LoginPage() {
 
       {errorMsg && (
         <div
+          role="alert"
+          aria-live="assertive"
           className="
             mb-6
             p-4
@@ -169,11 +137,7 @@ export default function LoginPage() {
             text-rose-700
           "
         >
-
-          <AlertCircle
-            size={20}
-            className="shrink-0 mt-0.5"
-          />
+          <AlertCircle size={20} className="shrink-0 mt-0.5" />
 
           <p
             className="
@@ -184,7 +148,6 @@ export default function LoginPage() {
           >
             {errorMsg}
           </p>
-
         </div>
       )}
 
@@ -192,17 +155,12 @@ export default function LoginPage() {
           FORM LOGIN
       ======================================================== */}
 
-      <form
-        onSubmit={handleLogin}
-        className="space-y-5"
-      >
-
+      <form onSubmit={handleLogin} className="space-y-5">
         {/* ======================================================
             EMAIL / NIK / NISN / NIM
         ====================================================== */}
 
         <div className="flex flex-col gap-2">
-
           <label
             htmlFor="login-email"
             className="
@@ -226,11 +184,9 @@ export default function LoginPage() {
             value={identifier}
             disabled={loading}
             onChange={(e) => {
-              setIdentifier(
-                e.target.value
-              )
+              setIdentifier(e.target.value);
 
-              setErrorMsg('')
+              setErrorMsg("");
             }}
             className="
               font-sans
@@ -258,7 +214,6 @@ export default function LoginPage() {
             "
             placeholder="anda@gmail.com atau 3601234567..."
           />
-
         </div>
 
         {/* ======================================================
@@ -266,7 +221,6 @@ export default function LoginPage() {
         ====================================================== */}
 
         <div className="flex flex-col gap-2">
-
           <label
             htmlFor="login-password"
             className="
@@ -282,13 +236,8 @@ export default function LoginPage() {
           </label>
 
           <div className="relative w-full">
-
             <input
-              type={
-                showPassword
-                  ? 'text'
-                  : 'password'
-              }
+              type={showPassword ? "text" : "password"}
               id="login-password"
               name="password"
               required
@@ -296,11 +245,9 @@ export default function LoginPage() {
               value={password}
               disabled={loading}
               onChange={(e) => {
-                setPassword(
-                  e.target.value
-                )
+                setPassword(e.target.value);
 
-                setErrorMsg('')
+                setErrorMsg("");
               }}
               className="
                 font-sans
@@ -332,11 +279,7 @@ export default function LoginPage() {
             <button
               type="button"
               disabled={loading}
-              onClick={() =>
-                setShowPassword(
-                  (prev) => !prev
-                )
-              }
+              onClick={() => setShowPassword((prev) => !prev)}
               className="
                 absolute
                 right-4
@@ -349,20 +292,12 @@ export default function LoginPage() {
                 disabled:cursor-not-allowed
               "
               aria-label={
-                showPassword
-                  ? 'Sembunyikan Kata Sandi'
-                  : 'Tampilkan Kata Sandi'
+                showPassword ? "Sembunyikan Kata Sandi" : "Tampilkan Kata Sandi"
               }
             >
-              {showPassword ? (
-                <EyeOff size={20} />
-              ) : (
-                <Eye size={20} />
-              )}
+              {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
-
           </div>
-
         </div>
 
         {/* ======================================================
@@ -378,7 +313,6 @@ export default function LoginPage() {
             pt-1
           "
         >
-
           {/* INGAT AKU */}
 
           <label
@@ -391,16 +325,11 @@ export default function LoginPage() {
               shrink-0
             "
           >
-
             <input
               type="checkbox"
               checked={rememberMe}
               disabled={loading}
-              onChange={(e) =>
-                setRememberMe(
-                  e.target.checked
-                )
-              }
+              onChange={(e) => setRememberMe(e.target.checked)}
               className="
                 w-4
                 h-4
@@ -422,7 +351,6 @@ export default function LoginPage() {
             >
               Ingat Aku
             </span>
-
           </label>
 
           {/* LUPA KATA SANDI */}
@@ -441,7 +369,6 @@ export default function LoginPage() {
           >
             Lupa Kata Sandi?
           </Link>
-
         </div>
 
         {/* ======================================================
@@ -490,17 +417,12 @@ export default function LoginPage() {
                 "
               />
 
-              <span>
-                Memproses...
-              </span>
+              <span>Memproses...</span>
             </>
           ) : (
-            <span>
-              Masuk
-            </span>
+            <span>Masuk</span>
           )}
         </button>
-
       </form>
 
       {/* ========================================================
@@ -516,9 +438,7 @@ export default function LoginPage() {
           text-slate-500
         "
       >
-
-        Belum punya akun?{' '}
-
+        Belum punya akun?{" "}
         <Link
           to="/daftar"
           className="
@@ -529,9 +449,7 @@ export default function LoginPage() {
         >
           Daftar
         </Link>
-
       </div>
-
     </div>
-  )
+  );
 }
