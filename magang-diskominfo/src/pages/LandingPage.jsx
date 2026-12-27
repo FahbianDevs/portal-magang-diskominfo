@@ -60,6 +60,23 @@ function SectionHeader({ label, title, subtitle, align = 'center', dark = false 
   )
 }
 
+function FeatureItem({ icon: Icon, text, index }) {
+  const ref = useReveal(0.2)
+
+  return (
+    <div
+      ref={ref}
+      className="reveal flex items-start gap-4 p-4 rounded-xl hover:bg-slate-50 transition-colors"
+      style={{ transitionDelay: `${index * 0.08}s` }}
+    >
+      <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
+        <Icon size={20} className="text-blue-600" />
+      </div>
+      <p className="text-sm text-slate-600 leading-relaxed font-medium pt-2">{text}</p>
+    </div>
+  )
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    BIDANG ICON MAP — icon per bidang name
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -460,31 +477,9 @@ export default function LandingPage() {
                       { icon: Briefcase, text: 'Penempatan sesuai bidang keahlian dan minat peserta' },
                       { icon: BadgeCheck, text: 'Sertifikat resmi dan surat keterangan magang dari instansi' },
                     ]
-                ).map((item, i) => {
-                  const ref = useRef(null)
-                  useEffect(() => {
-                    const el = ref.current
-                    if (!el) return
-                    const obs = new IntersectionObserver(([e]) => {
-                      if (e.isIntersecting) { el.classList.add('visible'); obs.unobserve(el) }
-                    }, { threshold: 0.2 })
-                    obs.observe(el)
-                    return () => obs.disconnect()
-                  }, [])
-                  return (
-                    <div
-                      key={i}
-                      ref={ref}
-                      className="reveal flex items-start gap-4 p-4 rounded-xl hover:bg-slate-50 transition-colors"
-                      style={{ transitionDelay: `${i * 0.08}s` }}
-                    >
-                      <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                        <item.icon size={20} className="text-blue-600" />
-                      </div>
-                      <p className="text-sm text-slate-600 leading-relaxed font-medium pt-2">{item.text}</p>
-                    </div>
-                  )
-                })}
+                ).map((item, i) => (
+                  <FeatureItem key={i} icon={item.icon} text={item.text} index={i} />
+                ))}
               </div>
             </div>
 
