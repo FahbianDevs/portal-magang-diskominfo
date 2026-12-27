@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useRef } from 'react'
+import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react'
 import { io } from 'socket.io-client'
 import { useAuth } from './index'
 import api from '../services/api'
@@ -11,13 +11,14 @@ export function SocketProvider({ children }) {
   const { token } = useAuth()
   const [socket, setSocket] = useState(null)
   const [isConnected, setIsConnected] = useState(false)
+  const [reconnectCount, setReconnectCount] = useState(0)
   const [onlineCount, setOnlineCount] = useState({ count: 0, authenticatedUsers: 0 })
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
 
   const socketRef = useRef(null)
 
-  const refreshNotifications = async () => {
+  const refreshNotifications = useCallback(async () => {
     if (!token) {
       setNotifications([])
       setUnreadCount(0)
@@ -38,16 +39,13 @@ export function SocketProvider({ children }) {
         data: item.data,
       })))
       setUnreadCount(Number(res.data?.unread_count || 0))
-    } catch {
-      // Keep the socket state when the REST endpoint is temporarily unavailable.
+    } catch (error) {
+      console.warn('[Socket] Failed to refresh notifications:', error)
     }
-  }
-
-  useEffect(() => {
-    refreshNotifications()
   }, [token])
 
   useEffect(() => {
+    let hasConnected = false
     const newSocket = io(SOCKET_URL, {
       auth: {
         token: token || null,
@@ -55,7 +53,6 @@ export function SocketProvider({ children }) {
       withCredentials: true,
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 10,
       reconnectionDelay: 1000,
     })
 
@@ -64,7 +61,12 @@ export function SocketProvider({ children }) {
 
     newSocket.on('connect', () => {
       console.log('[Socket] Connected to real-time server:', newSocket.id)
+      if (hasConnected) {
+        setReconnectCount((count) => count + 1)
+      }
+      hasConnected = true
       setIsConnected(true)
+      refreshNotifications()
     })
 
     newSocket.on('disconnect', (reason) => {
@@ -76,18 +78,8 @@ export function SocketProvider({ children }) {
       setOnlineCount(data)
     })
 
-    newSocket.on('notification:new', (notif) => {
+    newSocket.on('notification:new', () => {
       refreshNotifications()
-      setNotifications((prev) => [
-        {
-          id: Date.now() + Math.random(),
-          read: false,
-          timestamp: new Date().toISOString(),
-          ...notif,
-        },
-        ...prev,
-      ])
-      setUnreadCount((prev) => prev + 1)
     })
 
     return () => {
@@ -96,7 +88,7 @@ export function SocketProvider({ children }) {
       setSocket(null)
       setIsConnected(false)
     }
-  }, [token])
+  }, [token, refreshNotifications])
 
   const subscribe = (event, callback) => {
     if (!socketRef.current) return () => {}
@@ -145,6 +137,7 @@ export function SocketProvider({ children }) {
       value={{
         socket,
         isConnected,
+        reconnectCount,
         onlineCount,
         notifications,
         unreadCount,

@@ -4,14 +4,13 @@ namespace App\Services;
 
 use App\Models\Bidang;
 use App\Repositories\BidangRepository;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class QuotaService
 {
     public function __construct(
-        protected BidangRepository $bidangRepository
+        protected BidangRepository $bidangRepository,
+        protected SocketBroadcastService $socketBroadcastService
     ) {}
 
     /*
@@ -185,66 +184,23 @@ class QuotaService
             return;
         }
 
-        $socketUrl = rtrim(
-            config(
-                'services.socket.url',
-                env(
-                    'SOCKET_SERVER_URL',
-                    'http://localhost:3001'
-                )
-            ),
-            '/'
+        $this->socketBroadcastService->broadcast(
+            ['public', 'admin'],
+            'quota:updated',
+            [
+                'id' => $bidang->id,
+                'nama_bidang' => $bidang->nama_bidang,
+                'kuota_maksimal' => (int) $bidang->kuota_maksimal,
+                'sisa_kuota' => (int) $bidang->sisa_kuota,
+                'kuota_terisi' => max(
+                    0,
+                    (int) $bidang->kuota_maksimal -
+                    (int) $bidang->sisa_kuota
+                ),
+                'percentage' => $this->calculatePercentage($bidang),
+                'is_available' => $bidang->isAvailable(),
+            ]
         );
-
-        try {
-            Http::timeout(5)
-                ->withHeaders(
-                    $this->socketInternalHeaders()
-                )
-                ->post(
-                    "{$socketUrl}/emit",
-                    [
-                        'event' => 'quota:updated',
-
-                        'data' => [
-                            'id' => $bidang->id,
-
-                            'nama_bidang' => $bidang->nama_bidang,
-
-                            'kuota_maksimal' => (int) $bidang->kuota_maksimal,
-
-                            'sisa_kuota' => (int) $bidang->sisa_kuota,
-
-                            /*
-                             * Kuota yang sudah digunakan.
-                             */
-                            'kuota_terisi' => max(
-                                0,
-                                (int) $bidang->kuota_maksimal -
-                                (int) $bidang->sisa_kuota
-                            ),
-
-                            /*
-                             * Persentase keterisian.
-                             */
-                            'percentage' => $this->calculatePercentage(
-                                $bidang
-                            ),
-
-                            'is_available' => $bidang->isAvailable(),
-                        ],
-                    ]
-                );
-        } catch (\Throwable $e) {
-            Log::warning(
-                'Failed to broadcast quota update.',
-                [
-                    'bidang_id' => $bidang->id,
-
-                    'error' => $e->getMessage(),
-                ]
-            );
-        }
     }
 
     /*
@@ -285,38 +241,11 @@ class QuotaService
                 )
                 ->values();
 
-        $socketUrl = rtrim(
-            config(
-                'services.socket.url',
-                env(
-                    'SOCKET_SERVER_URL',
-                    'http://localhost:3001'
-                )
-            ),
-            '/'
+        $this->socketBroadcastService->broadcast(
+            ['public', 'admin'],
+            'quota:bulk_updated',
+            $quotas->all()
         );
-
-        try {
-            Http::timeout(5)
-                ->withHeaders(
-                    $this->socketInternalHeaders()
-                )
-                ->post(
-                    "{$socketUrl}/emit",
-                    [
-                        'event' => 'quota:bulk_updated',
-
-                        'data' => $quotas,
-                    ]
-                );
-        } catch (\Throwable $e) {
-            Log::warning(
-                'Failed to broadcast bulk quota update.',
-                [
-                    'error' => $e->getMessage(),
-                ]
-            );
-        }
     }
 
     protected function calculatePercentage(
@@ -343,14 +272,5 @@ class QuotaService
                 $maxQuota
             ) * 100
         );
-    }
-
-    protected function socketInternalHeaders(): array
-    {
-        $secret = config('services.socket.secret');
-
-        return $secret
-            ? ['X-Internal-Secret' => $secret]
-            : [];
     }
 }

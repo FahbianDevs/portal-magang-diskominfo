@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useToast } from '../../components/Toast'
 import {
@@ -170,7 +170,7 @@ function DocumentCard({ doc, slotLabel, onPreview, onDownload }) {
 
 export default function AdminDashboard() {
   const { toast } = useToast()
-  const { subscribe, isConnected, onlineCount } = useSocket()
+  const { subscribe, isConnected, onlineCount, reconnectCount } = useSocket()
 
   const [stats, setStats] = useState({
     total: 0,
@@ -256,9 +256,21 @@ export default function AdminDashboard() {
     }
   }
 
+  const fetchApplicationsRef = useRef(fetchApplications)
+
+  useEffect(() => {
+    fetchApplicationsRef.current = fetchApplications
+  }, [fetchApplications])
+
   useEffect(() => {
     fetchApplications()
   }, [filterStatus])
+
+  useEffect(() => {
+    if (reconnectCount > 0) {
+      fetchApplicationsRef.current()
+    }
+  }, [reconnectCount])
 
   // Real-Time Socket Subscriptions
   useEffect(() => {

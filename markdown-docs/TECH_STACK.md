@@ -76,7 +76,7 @@ Dokumen ini merangkum teknologi yang benar-benar terlihat dalam kode dan konfigu
 ### Integrasi Aktif
 - REST API Laravel.
 - Socket.IO untuk subset event aplikasi: pengajuan dibuat/diubah, kuota, notifikasi, pengguna baru, pengumuman, statistik admin, dan jumlah pengguna online. Tidak semua data aplikasi disiarkan atau disinkronkan ke semua layar/perangkat.
-- Database Laravel dan REST API adalah sumber kebenaran; frontend memuat ulang data dari API pada bagian yang relevan dan tidak seharusnya mengandalkan event sebagai penyimpanan.
+- Database Laravel dan REST API adalah sumber kebenaran; frontend memuat ulang data yang relevan setelah reconnect. Laravel mencoba broadcast hingga tiga kali (jeda 200 ms) dan mencatat kegagalan; tidak ada antrean persisten atau replay event.
 - Laravel Mail untuk OTP dan pemberitahuan email.
 - Laravel queue dan scheduler.
 - DomPDF untuk surat balasan PDF.

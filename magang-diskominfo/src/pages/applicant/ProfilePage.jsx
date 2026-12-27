@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Link,
   useNavigate,
@@ -41,7 +41,7 @@ export default function ProfilePage({ defaultTab }) {
     updateUser,
   } = useAuth();
 
-  const { subscribe } = useSocket();
+  const { subscribe, reconnectCount } = useSocket();
   const { toast } = useToast();
 
   const navigate = useNavigate();
@@ -87,7 +87,7 @@ export default function ProfilePage({ defaultTab }) {
 
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  const fetchApplications = async () => {
+  const fetchApplications = useCallback(async () => {
     setLoadingApps(true);
 
     try {
@@ -98,9 +98,9 @@ export default function ProfilePage({ defaultTab }) {
     } finally {
       setLoadingApps(false);
     }
-  };
+  }, []);
 
-  const fetchBidangList = async () => {
+  const fetchBidangList = useCallback(async () => {
     try {
       const res = await api.get("/divisions/quotas");
       const list = res.data.data || [];
@@ -113,7 +113,7 @@ export default function ProfilePage({ defaultTab }) {
     } catch {
       setBidangList(DEFAULT_BIDANG_LIST);
     }
-  };
+  }, []);
 
   // ============================================================
   // LOAD DATA
@@ -124,7 +124,14 @@ export default function ProfilePage({ defaultTab }) {
       fetchApplications();
       fetchBidangList();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchApplications, fetchBidangList]);
+
+  useEffect(() => {
+    if (reconnectCount > 0 && isAuthenticated) {
+      fetchApplications();
+      fetchBidangList();
+    }
+  }, [reconnectCount, isAuthenticated, fetchApplications, fetchBidangList]);
 
   // ============================================================
   // REALTIME SOCKET

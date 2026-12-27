@@ -76,7 +76,7 @@
 - Notifikasi database saat status pendaftaran, kuota, atau aktivitas relevan berubah.
 - Socket.IO menyiarkan subset event, termasuk perubahan pengajuan, kuota, notifikasi, pengguna baru, pengumuman, statistik admin, dan jumlah pengguna online.
 - Frontend menampilkan dropdown notifikasi dan penanda status koneksi realtime.
-- Realtime bukan sinkronisasi untuk semua data atau semua layar/perangkat. REST API/database tetap menjadi sumber kebenaran; klien hanya memperbarui bagian yang berlangganan event dan perlu memuat ulang data setelah reconnect/perubahan yang tidak memiliki event.
+- Realtime bukan sinkronisasi untuk semua data atau semua layar/perangkat. REST API/database tetap menjadi sumber kebenaran; klien yang memakai event mengambil ulang data terkait dari REST setelah reconnect. Broadcast Laravel mencoba ulang hingga tiga kali dan mencatat kegagalan, tetapi tidak memiliki antrean persisten atau replay event.
 
 ### H. Siklus Akhir PKL
 - Pemohon dapat mengirim laporan akhir PDF maksimum 10 MB untuk direview admin; file tersimpan privat.

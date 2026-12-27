@@ -97,11 +97,7 @@ app.post('/emit', (req, res) => {
   }
 
   if (room) {
-    if (Array.isArray(room)) {
-      room.forEach((r) => io.to(r).emit(event, data));
-    } else {
-      io.to(room).emit(event, data);
-    }
+    io.to(room).emit(event, data);
   } else {
     io.emit(event, data);
   }
@@ -171,11 +167,13 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3001;
+if (require.main === module) {
+  const PORT = process.env.PORT || 3001;
 
-server.listen(PORT, () => {
-  console.log(`[Socket Server] Running on port ${PORT}`);
-  console.log(`[Socket Server] CORS origin: ${process.env.CORS_ORIGIN || 'http://localhost:5173'}`);
-});
+  server.listen(PORT, () => {
+    console.log(`[Socket Server] Running on port ${PORT}`);
+    console.log(`[Socket Server] CORS origin: ${process.env.CORS_ORIGIN || 'http://localhost:5173'}`);
+  });
+}
 
 module.exports = { io, app, server };

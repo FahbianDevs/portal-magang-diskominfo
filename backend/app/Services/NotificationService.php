@@ -6,13 +6,13 @@ use App\Models\Pendaftaran;
 use App\Models\User;
 use App\Repositories\NotificationRepository;
 use App\Repositories\UserRepository;
-use Illuminate\Support\Facades\Http;
 
 class NotificationService
 {
     public function __construct(
         protected NotificationRepository $notificationRepository,
-        protected UserRepository $userRepository
+        protected UserRepository $userRepository,
+        protected SocketBroadcastService $socketBroadcastService
     ) {}
 
     public function notifyNewApplication(Pendaftaran $pendaftaran): void
@@ -244,25 +244,8 @@ class NotificationService
         ]);
     }
 
-    public function broadcastToSocket($room, string $event, array $data): void
+    public function broadcastToSocket(string|array $room, string $event, array $data): void
     {
-        $socketUrl = config('services.socket.url', env('SOCKET_SERVER_URL', 'http://localhost:3001'));
-
-        try {
-            $request = Http::timeout(5);
-            $secret = config('services.socket.secret');
-
-            if ($secret) {
-                $request = $request->withHeader('X-Internal-Secret', $secret);
-            }
-
-            $request->post("{$socketUrl}/emit", [
-                'event' => $event,
-                'room' => $room,
-                'data' => $data,
-            ]);
-        } catch (\Exception $e) {
-            \Log::warning("Failed to broadcast to socket: {$e->getMessage()}");
-        }
+        $this->socketBroadcastService->broadcast($room, $event, $data);
     }
 }

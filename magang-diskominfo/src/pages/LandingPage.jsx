@@ -91,7 +91,7 @@ function getBidangIcon(nama) {
    ═══════════════════════════════════════════════════════════════════════════ */
 export default function LandingPage() {
   const { toast } = useToast()
-  const { subscribe } = useSocket()
+  const { subscribe, reconnectCount } = useSocket()
   const [bidangList, setBidangList] = useState([])
   const [loadingBidang, setLoadingBidang] = useState(true)
   const [showAllBidang, setShowAllBidang] = useState(false)
@@ -151,101 +151,107 @@ export default function LandingPage() {
     },
   ]
 
-  // ── FETCH BIDANG DATA ─────────────────────────────────────
-  useEffect(() => {
-    const fetchBidang = async () => {
-      try {
-        setLoadingBidang(true)
-        const res = await api.get('/divisions/quotas')
-        if (res.data && res.data.data) {
-          setBidangList(
-            res.data.data.map((b) => ({
-              ...b,
-              kuota_total: b.kuota_maksimal !== undefined ? b.kuota_maksimal : b.kuota_total,
-              kuota_tersedia: b.sisa_kuota !== undefined ? b.sisa_kuota : b.kuota_tersedia,
-            }))
-          )
-        }
-      } catch {
-        // Fallback data if offline or error
-        setBidangList([
-          {
-            id: 1,
-            nama_bidang: 'Bidang Aptika',
-            deskripsi:
-              'Berfokus pada pengembangan, pengelolaan, dan pemeliharaan aplikasi serta sistem informasi informatika.',
-            kuota_total: 10,
-            kuota_tersedia: 8,
-          },
-          {
-            id: 2,
-            nama_bidang: 'Bidang Persandian',
-            deskripsi:
-              'Berfokus pada perlindungan data dan keamanan siber serta pengelolaan persandian pemerintah.',
-            kuota_total: 10,
-            kuota_tersedia: 5,
-          },
-          {
-            id: 3,
-            nama_bidang: 'Bidang Keuangan (Sekertariat)',
-            deskripsi:
-              'Mengelola administrasi keuangan, anggaran, serta dukungan kesekretariatan dinas.',
-            kuota_total: 10,
-            kuota_tersedia: 7,
-          },
-          {
-            id: 4,
-            nama_bidang: 'Bidang Informasi Komunikasi Publik',
-            deskripsi:
-              'Mengelola penyebarluasan informasi kepada masyarakat melalui berbagai media komunikasi publik.',
-            kuota_total: 10,
-            kuota_tersedia: 6,
-          },
-          {
-            id: 5,
-            nama_bidang: 'Umum Ketataklaksanaan dan Kepegawaian',
-            deskripsi:
-              'Menangani tata kelola umum, administrasi perkantoran, dan manajemen kepegawaian Diskominfo.',
-            kuota_total: 10,
-            kuota_tersedia: 9,
-          },
-        ])
-      } finally {
-        setLoadingBidang(false)
+  const fetchBidang = useCallback(async () => {
+    try {
+      setLoadingBidang(true)
+      const res = await api.get('/divisions/quotas')
+      if (res.data && res.data.data) {
+        setBidangList(
+          res.data.data.map((b) => ({
+            ...b,
+            kuota_total: b.kuota_maksimal !== undefined ? b.kuota_maksimal : b.kuota_total,
+            kuota_tersedia: b.sisa_kuota !== undefined ? b.sisa_kuota : b.kuota_tersedia,
+          }))
+        )
       }
+    } catch {
+      setBidangList([
+        {
+          id: 1,
+          nama_bidang: 'Bidang Aptika',
+          deskripsi:
+            'Berfokus pada pengembangan, pengelolaan, dan pemeliharaan aplikasi serta sistem informasi informatika.',
+          kuota_total: 10,
+          kuota_tersedia: 8,
+        },
+        {
+          id: 2,
+          nama_bidang: 'Bidang Persandian',
+          deskripsi:
+            'Berfokus pada perlindungan data dan keamanan siber serta pengelolaan persandian pemerintah.',
+          kuota_total: 10,
+          kuota_tersedia: 5,
+        },
+        {
+          id: 3,
+          nama_bidang: 'Bidang Keuangan (Sekertariat)',
+          deskripsi:
+            'Mengelola administrasi keuangan, anggaran, serta dukungan kesekretariatan dinas.',
+          kuota_total: 10,
+          kuota_tersedia: 7,
+        },
+        {
+          id: 4,
+          nama_bidang: 'Bidang Informasi Komunikasi Publik',
+          deskripsi:
+            'Mengelola penyebarluasan informasi kepada masyarakat melalui berbagai media komunikasi publik.',
+          kuota_total: 10,
+          kuota_tersedia: 6,
+        },
+        {
+          id: 5,
+          nama_bidang: 'Umum Ketataklaksanaan dan Kepegawaian',
+          deskripsi:
+            'Menangani tata kelola umum, administrasi perkantoran, dan manajemen kepegawaian Diskominfo.',
+          kuota_total: 10,
+          kuota_tersedia: 9,
+        },
+      ])
+    } finally {
+      setLoadingBidang(false)
     }
-    fetchBidang()
-
-    const fetchContent = async () => {
-      try {
-        const res = await api.get('/landing-page')
-        if (res.data?.data) {
-          const d = res.data.data
-          setContent({
-            hero_title: d.hero_title || 'Portal Magang & Praktik Kerja Lapangan',
-            hero_subtitle:
-              d.hero_subtitle ||
-              'Platform resmi pengajuan Magang dan PKL di lingkungan Diskominfo Kutai Kartanegara. Kembangkan keahlian, raih pengalaman, dan bangun karier bersama kami.',
-            hero_image: d.hero_image
-              ? d.hero_image.startsWith('http') || d.hero_image.startsWith('/')
-                ? d.hero_image
-                : `/storage/${d.hero_image}`
-              : '/assets/hero-bg.png',
-            about_title: d.about_title || 'Kenali Program Magang & PKL Kami',
-            about_content:
-              d.about_content ||
-              'Program magang dan PKL Diskominfo Kutai Kartanegara memberikan kesempatan bagi mahasiswa dan pelajar untuk mendapatkan pengalaman kerja nyata di lingkungan pemerintahan.',
-            announcement_title: d.announcement_title || '',
-            announcement_content: d.announcement_content || '',
-            features: Array.isArray(d.features) ? d.features : [],
-          })
-        }
-      } catch {
-        // use default state
-      }
-    }
-    fetchContent()
   }, [])
+
+  const fetchContent = useCallback(async () => {
+    try {
+      const res = await api.get('/landing-page')
+      if (res.data?.data) {
+        const d = res.data.data
+        setContent({
+          hero_title: d.hero_title || 'Portal Magang & Praktik Kerja Lapangan',
+          hero_subtitle:
+            d.hero_subtitle ||
+            'Platform resmi pengajuan Magang dan PKL di lingkungan Diskominfo Kutai Kartanegara. Kembangkan keahlian, raih pengalaman, dan bangun karier bersama kami.',
+          hero_image: d.hero_image
+            ? d.hero_image.startsWith('http') || d.hero_image.startsWith('/')
+              ? d.hero_image
+              : `/storage/${d.hero_image}`
+            : '/assets/hero-bg.png',
+          about_title: d.about_title || 'Kenali Program Magang & PKL Kami',
+          about_content:
+            d.about_content ||
+            'Program magang dan PKL Diskominfo Kutai Kartanegara memberikan kesempatan bagi mahasiswa dan pelajar untuk mendapatkan pengalaman kerja nyata di lingkungan pemerintahan.',
+          announcement_title: d.announcement_title || '',
+          announcement_content: d.announcement_content || '',
+          features: Array.isArray(d.features) ? d.features : [],
+        })
+      }
+    } catch {
+      // Keep the default content if the REST endpoint is unavailable.
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchBidang()
+    fetchContent()
+  }, [fetchBidang, fetchContent])
+
+  useEffect(() => {
+    if (reconnectCount > 0) {
+      fetchBidang()
+      fetchContent()
+    }
+  }, [reconnectCount, fetchBidang, fetchContent])
 
   // ── REAL-TIME SOCKET QUOTA UPDATES ────────────────────────
   useEffect(() => {

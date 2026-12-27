@@ -181,7 +181,7 @@
 
 - [x] Dokumentasikan katalog event Socket.IO yang terpakai dan tetapkan API/database sebagai sumber data utama.
 - [/] Perubahan penerimaan dan penyelesaian PKL menyiarkan `application:updated` ke room admin dan pemilik serta memperbarui statistik admin; audit event untuk seluruh operasi CRUD masih perlu dilanjutkan.
-- [ ] Pastikan semua layar/platform yang relevan memperbarui data setelah event dan melakukan refresh REST setelah koneksi pulih; jangan mengandalkan event sebagai satu-satunya penyimpanan atau sumber kebenaran.
-- [ ] Tentukan dan implementasikan strategi pemulihan bila broadcast gagal atau klien terputus, termasuk uji sinkronisasi setelah reconnect.
-- [ ] Tambahkan test integrasi untuk fan-out event, pembatasan room, payload, serta konsistensi tampilan admin dan pemohon.
-- [/] Dokumentasikan cakupan event dan batas sinkronisasi saat ini; perilaku pemulihan setelah reconnect masih perlu diverifikasi dan diuji.
+- [x] Pastikan layar landing, pemohon, dan admin yang relevan melakukan refresh REST setelah koneksi pulih; API/database tetap menjadi sumber kebenaran.
+- [x] Implementasikan retry broadcast terbatas beserta log kegagalan dan refresh REST pada reconnect; tidak ada antrean persisten atau replay event.
+- [x] Tambahkan test integrasi Socket.IO untuk fan-out ke room pemilik/admin, pembatasan penerima, payload, dan proteksi endpoint internal; tes retry HTTP tersedia di backend.
+- [/] Dokumentasikan cakupan event dan batas sinkronisasi; pemulihan reconnect sudah diimplementasikan, tetapi belum memiliki test end-to-end UI.

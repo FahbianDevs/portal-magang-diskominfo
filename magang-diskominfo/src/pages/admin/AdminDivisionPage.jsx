@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../../services/api";
 import { useToast } from "../../components/Toast";
 import { useSocket } from "../../hooks";
@@ -6,7 +6,7 @@ import { FolderKanban, X, AlertCircle } from "lucide-react";
 
 export default function AdminDivisionPage() {
   const { toast } = useToast();
-  const { subscribe } = useSocket();
+  const { subscribe, reconnectCount } = useSocket();
 
   const [divisions, setDivisions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +52,7 @@ export default function AdminDivisionPage() {
     };
   };
 
-  const fetchDivisions = async () => {
+  const fetchDivisions = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -75,11 +75,17 @@ export default function AdminDivisionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchDivisions();
-  }, []);
+  }, [fetchDivisions]);
+
+  useEffect(() => {
+    if (reconnectCount > 0) {
+      fetchDivisions();
+    }
+  }, [reconnectCount, fetchDivisions]);
 
   useEffect(() => {
     const unsubQuota = subscribe("quota:updated", (updatedBidang) => {
